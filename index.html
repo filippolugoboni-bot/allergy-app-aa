@@ -233,8 +233,10 @@ const I18N = {
     inMin:function(m){ return m<60? "tra "+m+" min" : "tra "+Math.floor(m/60)+" h "+(m%60)+" min"; },
     pushImT:"Promemoria immunoterapia",
     pushImB:function(t){ return "Sono le "+t+", l'orario che hai impostato. Ti sei ricordato di proseguire la terapia? Tocca per registrarla."; },
-    pushPolT:"Domani concentrazione in aumento",
-    pushPolB:function(list){ return list+" (oggi → domani) · previsione Copernicus CAMS per Padova."; },
+    pushPolT:["Domani concentrazione in calo","Domani concentrazione simile a oggi","Domani concentrazione in aumento"],
+    pushPolZeroT:"Domani concentrazioni prossime allo zero",
+    pushPolB:function(list,when){ return list+" ("+when+") · previsione Copernicus CAMS per Padova."; },
+    todayTomorrow:"oggi → domani", tryPollen:"Prova la notifica pollini",
     appName:"COMPANION ALLERGIE", nowWord:"ora",
     /* Medico */
     docStrip:"Quando è utile contattare il medico",
@@ -344,8 +346,10 @@ const I18N = {
     inMin:function(m){ return m<60? "in "+m+" min" : "in "+Math.floor(m/60)+" h "+(m%60)+" min"; },
     pushImT:"Immunotherapy reminder",
     pushImB:function(t){ return "It's "+t+", the time you set. Did you remember to continue your therapy? Tap to log it."; },
-    pushPolT:"Tomorrow: concentration rising",
-    pushPolB:function(list){ return list+" (today → tomorrow) · Copernicus CAMS forecast for Padova."; },
+    pushPolT:["Tomorrow: concentration falling","Tomorrow: concentration similar to today","Tomorrow: concentration rising"],
+    pushPolZeroT:"Tomorrow: concentrations close to zero",
+    pushPolB:function(list,when){ return list+" ("+when+") · Copernicus CAMS forecast for Padova."; },
+    todayTomorrow:"today → tomorrow", tryPollen:"Try the pollen notification",
     appName:"ALLERGY COMPANION", nowWord:"now",
     docStrip:"When it's useful to contact your doctor",
     docTitle:"When it's useful to contact your doctor",
@@ -549,7 +553,9 @@ function renderModeBar(){
   const t=L(), b=document.getElementById("mode-bar");
   const st=on=>"padding:6px 12px;border-radius:999px;border:none;font-size:12px;font-weight:600;cursor:pointer;background:"+(on?"#264653":"transparent")+";color:"+(on?"#fff":"#64726B")+";";
   b.innerHTML='<div class="row" style="gap:8px;flex-wrap:wrap;"><span style="font-size:11px;font-weight:600;color:#94A39C;">'+t.modeLabel+'</span><div class="row" style="background:#F1F5F4;border-radius:999px;padding:3px;gap:2px;"><button id="m-live" style="'+st(dataMode==="live")+'">'+t.modeLive+'</button><button id="m-demo" style="'+st(dataMode==="demo")+'">'+t.modeDemo+'</button></div></div>'+
-    (dataMode==="demo" ? '<div style="font-size:11.5px;color:#8A5A12;background:#FBF3DF;border-radius:10px;padding:7px 10px;margin-top:8px;line-height:1.35;">'+t.demoNote(longDate(DEMO_START))+'</div>' : '');
+    (dataMode==="demo" ? '<div style="font-size:11.5px;color:#8A5A12;background:#FBF3DF;border-radius:10px;padding:7px 10px;margin-top:8px;line-height:1.35;">'+t.demoNote(longDate(DEMO_START))+'</div>'+
+      ((cams.ok && cams.days.length>1 && selected.size) ? '<button id="try-pol" class="row" style="gap:6px;margin-top:8px;background:none;border:none;color:#8A5A12;font-size:12px;font-weight:700;cursor:pointer;padding:0 2px;">'+ICON.bell.replace('width="17" height="17"','width="13" height="13"')+t.tryPollen+'</button>' : '') : '');
+  const tp=document.getElementById("try-pol"); if(tp) tp.onclick=tryPollenPush;
   document.getElementById("m-live").onclick=()=>setMode("live");
   document.getElementById("m-demo").onclick=()=>setMode("demo");
 }
@@ -658,7 +664,7 @@ function renderAllergies(){
   const db=document.getElementById("all-done"); if(db) db.onclick=()=>{ allergiesEdit=false; renderAllergies(); };
   const rs=document.getElementById("all-reset"); if(rs) rs.onclick=()=>{ selected.clear(); saveState(); onAllergyChange(); };
 }
-function onAllergyChange(){ renderAllergies(); renderHero(); renderForecast(); renderHourly(); renderBreakdown(); }
+function onAllergyChange(){ renderModeBar(); renderAllergies(); renderHero(); renderForecast(); renderHourly(); renderBreakdown(); }
 
 /* ================= IMMUNOTERAPIA ================= */
 function deadlineToday(){ const p=(immuno.time||"09:00").split(":").map(Number); const d=new Date(); d.setHours(p[0],p[1],0,0); return d; }
@@ -741,17 +747,29 @@ function tick(){
   }
   if(immuno.enabled===true && !imSettingsOpen && !imPendingYes){ const a=document.activeElement; if(!(a&&a.id==="im-time")) renderImmuno(); }
 }
-function checkPollenAlert(){
-  /* Notifica fattuale: concentrazione prevista per domani in aumento rispetto a oggi (nessuna soglia clinica) */
-  if(!cams.ok || !unlocked) return;
-  const d0=cams.days[0], d=cams.days[1]; if(!d0||!d) return;
-  const key=dataMode+":"+d.date; if(notified.pollen===key) return;
-  const up=POLLENS.filter(p=>selected.has(p.id)).filter(p=>{ const a=d0.mean[p.id], b=d.mean[p.id]; return a!=null && b!=null && b>=1 && b>=a*1.2; });
-  if(!up.length) return;
-  notified.pollen=key; saveState();
-  const t=L(); const list=up.map(p=>t.pollen[p.id]+" "+fmtC(d0.mean[p.id])+" → "+fmtC(d.mean[p.id])+" gr/m³").join(", ");
-  setTimeout(()=>{ if(!document.getElementById("push").classList.contains("show")) showPush(t.pushPolT, t.pushPolB(list), POL_COLOR, ()=>openDay(1)); }, 1200);
+function pollenTrend(){
+  /* Confronto fattuale tra il primo giorno e il successivo, con i valori CAMS; nessuna soglia clinica */
+  const d0=cams.days[0], d=cams.days[1]; if(!cams.ok||!d0||!d) return null;
+  const items=POLLENS.filter(p=>selected.has(p.id)).map(p=>({ id:p.id, a:d0.mean[p.id], b:d.mean[p.id] })).filter(x=>x.a!=null&&x.b!=null);
+  if(!items.length) return null;
+  items.forEach(x=>{ x.dir = (x.b>=1 && x.b>=x.a*1.2) ? 1 : (x.a>=1 && x.b<=x.a*0.8) ? -1 : 0; });
+  return { d0, d, items, up: items.filter(x=>x.dir===1) };
 }
+function pollenPush(tr, onlyUp){
+  const t=L(), list=(onlyUp?tr.up:tr.items).map(x=>t.pollen[x.id]+" "+fmtC(x.a)+" → "+fmtC(x.b)+" gr/m³").join(", ");
+  const dir = tr.up.length ? 1 : tr.items.every(x=>x.dir===-1) ? -1 : 0;
+  const when = dataMode==="demo" ? (dayLabel(0,tr.d0.date)+" → "+dayLabel(1,tr.d.date)) : t.todayTomorrow;
+  const zero = tr.items.every(x=>nearZero(x.a)&&nearZero(x.b));
+  showPush(zero? t.pushPolZeroT : t.pushPolT[dir+1], t.pushPolB(list, when), POL_COLOR, ()=>openDay(1));
+}
+function checkPollenAlert(){
+  if(!unlocked) return;
+  const tr=pollenTrend(); if(!tr || !tr.up.length) return;
+  const key=dataMode+":"+tr.d.date; if(notified.pollen===key) return;
+  notified.pollen=key; saveState();
+  setTimeout(()=>{ if(!document.getElementById("push").classList.contains("show")) pollenPush(tr, true); }, 1200);
+}
+function tryPollenPush(){ const tr=pollenTrend(); if(tr) pollenPush(tr, false); }
 
 function optBtn(attr, on, label, extra){ return '<button class="opt dq" '+attr+' style="'+(extra||"flex:1;padding:10px 4px;")+(on?'background:#264653;border:1.5px solid #264653;color:#fff;':'background:#fff;border:1.5px solid #D5DEDA;color:#3C4842;')+'">'+label+'</button>'; }
 function curTss(){ const s=dq.sym; return (s.n||0)+(s.e||0)+(s.l||0); }
