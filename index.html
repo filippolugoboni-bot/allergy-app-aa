@@ -32,9 +32,9 @@
   .toggle-box .chev { transition:transform .25s ease; }
   .toggle-box .display { color:var(--ink); }
   .toggle-box.open .chev { transform:rotate(180deg); }
-  #diary-toggle, #map-toggle { border:1.5px solid #B9CBE8; box-shadow:0 4px 16px rgba(56,108,173,.22); }
-  #diary-toggle.open, #map-toggle.open { border-color:#3A6CC9; }
-  @media (hover:hover){ #diary-toggle:hover, #map-toggle:hover, #links-btn:hover { border-color:#3A6CC9; box-shadow:0 6px 20px rgba(56,108,173,.28); } }
+  #diary-toggle { border:1.5px solid #B9CBE8; box-shadow:0 4px 16px rgba(56,108,173,.22); }
+  #diary-toggle.open { border-color:#3A6CC9; }
+  @media (hover:hover){ #diary-toggle:hover, #links-btn:hover { border-color:#3A6CC9; box-shadow:0 6px 20px rgba(56,108,173,.28); } }
   #links-btn { border:1.5px solid #B9CBE8 !important; box-shadow:0 2px 12px rgba(56,108,173,.24) !important; }
   .ticker { overflow:hidden; border-radius:14px; }
   .ticker-track { display:flex; transition:transform .55s ease; }
@@ -53,7 +53,7 @@
     .wrap { max-width:940px; }
     #cols { display:flex; flex-direction:column; gap:18px; }
     #cols > * { margin-top:0 !important; }
-    #sec-forecast{order:1} #hero{order:2} #allergies{order:3} #immuno{order:4} #checkin{order:5} #sec-diary{order:6} #sec-hourly{order:7} #sec-tips{order:8} #sec-breakdown{order:9} #sec-air{order:10} #sec-map{order:11} #footer{order:12}
+    #sec-forecast{order:1} #hero{order:2} #allergies{order:3} #immuno{order:4} #checkin{order:5} #sec-diary{order:6} #sec-hourly{order:7} #sec-tips{order:8} #sec-breakdown{order:9} #sec-air{order:10} #footer{order:11}
     .desktop-only { display:block; }
   }
   #toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); opacity:0; z-index:150; display:flex; align-items:center; gap:12px; background:#fff; border-radius:16px; padding:14px 18px; box-shadow:0 12px 32px rgba(16,40,32,.20); max-width:340px; width:calc(100% - 32px); pointer-events:none; transition:opacity .35s ease, transform .4s cubic-bezier(.22,.61,.36,1); }
@@ -104,7 +104,7 @@
     <div class="row" style="gap:8px;">
       <span id="i-pin"></span>
       <div>
-        <div id="hdr-city" class="display" style="font-weight:700;font-size:16px;">Padova</div>
+        <div id="hdr-city" class="display" style="font-weight:700;font-size:16px;cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;">Padova</div>
         <div id="hdr-date" style="font-size:12px;color:var(--sub);"></div>
         <div id="live-status" style="font-size:11px;font-weight:600;margin-top:2px;color:#94A39C;"></div>
       </div>
@@ -153,26 +153,6 @@
         <div class="card" style="margin-top:10px;padding:16px;"><div id="airdetail"></div></div>
       </div>
 
-      <div id="sec-map" style="margin-top:18px;">
-        <button id="map-toggle" class="toggle-box" onclick="toggleMap()">
-          <span class="row" style="gap:8px;"><span id="i-map"></span><span id="map-label" class="display" style="font-weight:700;font-size:15px;">Mappa · Padova</span></span>
-          <span class="chev" id="i-chev"></span>
-        </button>
-        <div id="map-body" style="display:none;margin-top:10px;">
-          <div class="row" style="justify-content:flex-end;margin-bottom:8px;">
-            <div class="row" style="background:#fff;border-radius:999px;padding:3px;gap:2px;box-shadow:0 1px 2px rgba(0,0,0,.06);">
-              <button id="tab-pollen"></button>
-              <button id="tab-air"></button>
-            </div>
-          </div>
-          <div class="card" style="padding:14px;">
-            <div id="map"></div>
-            <div id="map-legend" class="row" style="justify-content:center;gap:10px;margin-top:6px;flex-wrap:wrap;"></div>
-            <div id="city-detail"></div>
-          </div>
-        </div>
-      </div>
-
       <div id="footer" style="margin-top:22px;"></div>
   </div>
 
@@ -193,7 +173,7 @@ const SITE_PASSWORD = "tesifilippo";
 const PADOVA = { name:"Padova", lat:45.41, lon:11.88 };
 const DEMO_START = "2026-06-12", DEMO_END = "2026-06-15";
 
-/* I 6 pollini forniti da CAMS, con la famiglia botanica usata per le classi POLLnet */
+/* I 6 pollini forniti da CAMS */
 const POLLENS = [
   { id:"alder",   v:"alder_pollen",   fam:"betul" },
   { id:"birch",   v:"birch_pollen",   fam:"betul" },
@@ -202,10 +182,8 @@ const POLLENS = [
   { id:"mugwort", v:"mugwort_pollen", fam:"comp"  },
   { id:"ragweed", v:"ragweed_pollen", fam:"comp"  },
 ];
-/* Classi di abbondanza POLLnet (SNPA), granuli/m³: soglie di inizio Bassa, Media, Alta */
-const THR = { betul:[0.6,16,50], gram:[0.6,10,30], olea:[0.6,5,25], comp:[0.1,5,25] };
-const CLS_COLORS = ["#2A9D8F","#E9C46A","#F4A261","#E76F51"];
-const CLS_DARK   = ["#1E7A6E","#C99B3A","#D67E3E","#C5502F"];
+/* Nessuna classe di giudizio sul polline: si mostrano solo le concentrazioni CAMS in granuli/m³ */
+const POL_COLOR = "#DCA82F";
 /* European AQI (EEA): 0-20, 20-40, 40-60, 60-80, 80-100, >100 */
 const AQI_COLORS = ["#4FBFB3","#5BAF8C","#E2C04F","#E07A5F","#A8344A","#6E2A7A"];
 
@@ -213,7 +191,6 @@ const AQI_COLORS = ["#4FBFB3","#5BAF8C","#E2C04F","#E07A5F","#A8344A","#6E2A7A"]
 const I18N = {
   it: {
     pollen:{alder:"Ontano",birch:"Betulla",grass:"Graminacee",olive:"Olivo",mugwort:"Artemisia",ragweed:"Ambrosia"},
-    cls:["Irrilevante","Bassa","Media","Alta"],
     aqiBand:["Buona","Discreta","Moderata","Scadente","Molto scadente","Estremamente scadente"],
     liveOn:"Copernicus CAMS · agg.", liveLoading:"Lettura dati Copernicus CAMS…", liveErr:"Dati CAMS non disponibili in questo momento",
     modeLabel:"Dati", modeLive:"Oggi", modeDemo:"Esempio in stagione",
@@ -221,8 +198,11 @@ const I18N = {
     heroLabel:"Pollini oggi a Padova · media giornaliera prevista",
     heroNoSel:"Scegli i tuoi pollini", heroNoSelS:"Seleziona qui sotto i pollini a cui sei sensibile per vedere le concentrazioni previste da Copernicus.",
     heroNoData:"Dati non disponibili", heroNoDataS:"Non è stato possibile leggere i dati Copernicus CAMS. Nessuna stima viene mostrata al loro posto.",
-    msg:["Concentrazioni trascurabili per i pollini selezionati: in questo periodo non sono in stagione.","Concentrazione bassa per i pollini selezionati.","Concentrazione media per almeno uno dei pollini selezionati.","Concentrazione alta per almeno uno dei pollini selezionati."],
-    classSrc:"Classi di abbondanza POLLnet (SNPA)",
+    msgVal:"Concentrazione media giornaliera prevista. Il valore è riportato senza giudizi: confrontalo con i tuoi sintomi nel diario.",
+    msgZero:"Concentrazioni prossime allo zero per i pollini selezionati.",
+    unitLong:"granuli/m³", valSrc:"Copernicus CAMS · media delle 24 previsioni orarie",
+    pollenShort:function(id){ return I18N.it.pollen[id]; },
+    aqiSrc:"fasce dell'indice europeo EEA",
     allergiesTitle:"I miei pollini", allergiesSub:"Copernicus CAMS fornisce previsioni per questi 6 pollini.",
     editWord:"Modifica", doneWord:"Fatto", resetWord:"Reset",
     forecastDayTitle:function(lbl,full){ return lbl+" · "+full; },
@@ -253,8 +233,8 @@ const I18N = {
     inMin:function(m){ return m<60? "tra "+m+" min" : "tra "+Math.floor(m/60)+" h "+(m%60)+" min"; },
     pushImT:"Promemoria immunoterapia",
     pushImB:function(t){ return "Sono le "+t+", l'orario che hai impostato. Ti sei ricordato di proseguire la terapia? Tocca per registrarla."; },
-    pushPolT:"Domani pollini in classe alta",
-    pushPolB:function(list){ return list+" · previsione Copernicus CAMS per Padova."; },
+    pushPolT:"Domani concentrazione in aumento",
+    pushPolB:function(list){ return list+" (oggi → domani) · previsione Copernicus CAMS per Padova."; },
     appName:"COMPANION ALLERGIE", nowWord:"ora",
     /* Medico */
     docStrip:"Quando è utile contattare il medico",
@@ -310,22 +290,19 @@ const I18N = {
     tipsDisc:"Misure generali di riduzione dell'esposizione agli allergeni (ARIA). Non sono indicazioni terapeutiche.",
     /* Dettaglio */
     bdTitle:"I 6 pollini CAMS · oggi",
-    bdNote:"Media giornaliera prevista, granuli/m³. Barra piena = soglia della classe Alta POLLnet.",
+    bdNote:"Media giornaliera prevista, granuli/m³. La barra più lunga corrisponde al polline più abbondante di oggi.",
     airTitle:"Qualità dell'aria",
     airUnits:"Valori dell'ora attuale in µg/m³ · indice europeo (EEA) · fonte Copernicus CAMS.",
-    /* Mappa */
-    mapTitle:"Mappa · Padova", tabPollen:"Pollini", tabAir:"Aria",
     cellLabel:"Cella CAMS 0,1° (~11 km)",
-    cityPollen:"Pollini selezionati", cityAir:"Qualità dell'aria (max)",
+    cityPollen:"Polline più abbondante", cityAir:"Qualità dell'aria (max)",
     /* Link */
     linksTitle:"Link utili", linksSub:"Fonti dei dati e risorse affidabili su pollini e allergie.",
-    footer:"Fonte dati ambientali: Copernicus Atmosphere Monitoring Service (CAMS), European air quality ensemble, risoluzione 0,1° (~11 km), tramite Open-Meteo API. Classi polliniche: rete POLLnet (SNPA). Mockup a scopo dimostrativo per tesi: non è un dispositivo medico.",
+    footer:"Fonte dati ambientali: Copernicus Atmosphere Monitoring Service (CAMS), European air quality ensemble, risoluzione 0,1° (~11 km), tramite Open-Meteo API. I pollini sono mostrati come concentrazioni, senza classi di giudizio; per l'aria si usano le fasce dell'indice europeo EEA. Mockup a scopo dimostrativo per tesi: non è un dispositivo medico.",
     gateSub:"Inserisci la password per continuare.", gateEnter:"Entra", gateErr:"Password errata.",
     na:"n/d"
   },
   en: {
     pollen:{alder:"Alder",birch:"Birch",grass:"Grasses",olive:"Olive",mugwort:"Mugwort",ragweed:"Ragweed"},
-    cls:["Negligible","Low","Medium","High"],
     aqiBand:["Good","Fair","Moderate","Poor","Very poor","Extremely poor"],
     liveOn:"Copernicus CAMS · upd.", liveLoading:"Reading Copernicus CAMS data…", liveErr:"CAMS data unavailable right now",
     modeLabel:"Data", modeLive:"Today", modeDemo:"In-season example",
@@ -333,8 +310,11 @@ const I18N = {
     heroLabel:"Pollen today in Padova · forecast daily mean",
     heroNoSel:"Choose your pollen types", heroNoSelS:"Select below the pollen types you are sensitive to and see the Copernicus forecast concentrations.",
     heroNoData:"Data unavailable", heroNoDataS:"Copernicus CAMS data could not be read. No estimates are shown instead.",
-    msg:["Negligible concentrations for the selected pollen: they are out of season right now.","Low concentration for the selected pollen.","Medium concentration for at least one selected pollen.","High concentration for at least one selected pollen."],
-    classSrc:"POLLnet abundance classes (SNPA)",
+    msgVal:"Forecast daily mean concentration. The value is shown without any judgement: compare it with your symptoms in the diary.",
+    msgZero:"Concentrations close to zero for the selected pollen.",
+    unitLong:"grains/m³", valSrc:"Copernicus CAMS · mean of the 24 hourly forecasts",
+    pollenShort:function(id){ return I18N.en.pollen[id]; },
+    aqiSrc:"EEA European index bands",
     allergiesTitle:"My pollen", allergiesSub:"Copernicus CAMS forecasts these 6 pollen types.",
     editWord:"Edit", doneWord:"Done", resetWord:"Reset",
     forecastDayTitle:function(lbl,full){ return lbl+" · "+full; },
@@ -364,8 +344,8 @@ const I18N = {
     inMin:function(m){ return m<60? "in "+m+" min" : "in "+Math.floor(m/60)+" h "+(m%60)+" min"; },
     pushImT:"Immunotherapy reminder",
     pushImB:function(t){ return "It's "+t+", the time you set. Did you remember to continue your therapy? Tap to log it."; },
-    pushPolT:"Tomorrow: high pollen class",
-    pushPolB:function(list){ return list+" · Copernicus CAMS forecast for Padova."; },
+    pushPolT:"Tomorrow: concentration rising",
+    pushPolB:function(list){ return list+" (today → tomorrow) · Copernicus CAMS forecast for Padova."; },
     appName:"ALLERGY COMPANION", nowWord:"now",
     docStrip:"When it's useful to contact your doctor",
     docTitle:"When it's useful to contact your doctor",
@@ -415,14 +395,13 @@ const I18N = {
     ],
     tipsDisc:"General allergen exposure-reduction measures (ARIA). Not medical advice.",
     bdTitle:"The 6 CAMS pollen types · today",
-    bdNote:"Forecast daily mean, grains/m³. Full bar = POLLnet High class threshold.",
+    bdNote:"Forecast daily mean, grains/m³. The longest bar is today's most abundant pollen.",
     airTitle:"Air quality",
     airUnits:"Current-hour values in µg/m³ · European index (EEA) · source Copernicus CAMS.",
-    mapTitle:"Map · Padova", tabPollen:"Pollen", tabAir:"Air",
     cellLabel:"CAMS cell 0.1° (~11 km)",
-    cityPollen:"Selected pollen", cityAir:"Air quality (max)",
+    cityPollen:"Most abundant pollen", cityAir:"Air quality (max)",
     linksTitle:"Useful links", linksSub:"Data sources and trusted resources on pollen and allergies.",
-    footer:"Environmental data source: Copernicus Atmosphere Monitoring Service (CAMS), European air quality ensemble, 0.1° resolution (~11 km), via Open-Meteo API. Pollen classes: POLLnet network (SNPA). Thesis demo mockup: not a medical device.",
+    footer:"Environmental data source: Copernicus Atmosphere Monitoring Service (CAMS), European air quality ensemble, 0.1° resolution (~11 km), via Open-Meteo API. Pollen is shown as concentrations, without judgement classes; air quality uses the EEA European index bands. Thesis demo mockup: not a medical device.",
     gateSub:"Enter the password to continue.", gateEnter:"Enter", gateErr:"Wrong password.",
     na:"n/a"
   }
@@ -436,7 +415,6 @@ const ICON = {
   pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#264653" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
   flower:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#264653" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 9V5m0 14v-4m3-3h4M5 12h4m1.5-4.5L8 5m8 0-2.5 2.5m0 9L16 19m-8 0 2.5-2.5"/></svg>',
   wind:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h12a3 3 0 1 0-3-3M3 16h16a3 3 0 1 1-3 3"/></svg>',
-  map:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#264653" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
   info:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#264653" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg>',
   check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
   clock:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#264653" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
@@ -490,7 +468,7 @@ if(!imLog){ imLog={}; [-6,-5,-4,-2,-1].forEach(o=>{ imLog[dayKey(o)]={ t:"08:"+S
 function saveLog(){ lsSet('ca2_log', diary); }
 function saveIm(){ lsSet('ca2_imlog', imLog); }
 
-let layer="pollen", mapOpen=false, diaryOpen=false, unlocked=false, imSettingsOpen=false, imPendingYes=false, calSel=null;
+let diaryOpen=false, unlocked=false, imSettingsOpen=false, imPendingYes=false, calSel=null;
 let dq={ step:0, sym:{n:null,e:null,l:null}, meds:[], limit:null, avoid:null };
 
 /* ---------- Gate ---------- */
@@ -550,15 +528,14 @@ function parseCams(H){
 
 /* ---------- Classi ---------- */
 function pol(id){ return POLLENS.find(p=>p.id===id); }
-function cls(id,v){ if(v==null||isNaN(v)) return null; const t=THR[pol(id).fam]; return v<t[0]?0 : v<t[1]?1 : v<t[2]?2 : 3; }
 function aqiBand(a){ if(a==null) return null; return a<20?0 : a<40?1 : a<60?2 : a<80?3 : a<100?4 : 5; }
 function fmtC(v){ if(v==null||isNaN(v)) return L().na; return v<10 ? (Math.round(v*10)/10).toString().replace(".",lang==="it"?",":".") : String(Math.round(v)); }
 function selItems(day){
   if(!day) return [];
-  return POLLENS.filter(p=>selected.has(p.id)).map(p=>{ const v=day.mean[p.id]; return { id:p.id, v, c:cls(p.id,v), r: v==null?-1 : v/THR[p.fam][2] }; })
-    .sort((a,b)=> (b.c??-1)-(a.c??-1) || b.r-a.r);
+  return POLLENS.filter(p=>selected.has(p.id)).map(p=>({ id:p.id, v:day.mean[p.id] }))
+    .sort((a,b)=> (b.v??-1)-(a.v??-1));
 }
-function dayClass(day){ const it=selItems(day); return it.length && it[0].c!=null ? it[0].c : null; }
+function nearZero(v){ return v==null || v<0.1; }
 function dayLabel(i,key){ const t=L(), d=parseKey(key); if(dataMode==="demo") return d.getDate()+"/"+(d.getMonth()+1); return i===0 ? t.todayWord : t.wkShort[d.getDay()]; }
 
 /* ================= RENDER ================= */
@@ -584,34 +561,33 @@ function renderHero(){
   if(!selected.size){ el.style.background=grey; el.innerHTML='<div class="display" style="font-size:20px;font-weight:700;margin-bottom:6px;">'+t.heroNoSel+'</div><div style="font-size:14px;opacity:.9;">'+t.heroNoSelS+'</div>'; return; }
   if(cams.loading){ el.style.background=grey; el.innerHTML='<div style="font-size:13px;opacity:.85;">'+t.heroLabel+'</div><div class="display" style="font-size:20px;font-weight:700;margin-top:10px;">'+t.liveLoading+'</div>'; return; }
   if(!cams.ok||!day){ el.style.background=grey; el.innerHTML='<div class="display" style="font-size:20px;font-weight:700;margin-bottom:6px;">'+t.heroNoData+'</div><div style="font-size:14px;opacity:.9;">'+t.heroNoDataS+'</div>'; return; }
-  const top=items[0], c=top.c??0;
-  el.style.background='radial-gradient(130% 90% at 85% 0%, rgba(255,255,255,.20), rgba(255,255,255,0) 55%), linear-gradient(135deg,'+CLS_COLORS[c]+','+CLS_DARK[c]+')';
-  const others=items.slice(1).map(x=>'<div class="row between" style="font-size:13px;padding:6px 0;border-top:1px solid rgba(255,255,255,.22);"><span>'+t.pollen[x.id]+'</span><span class="num" style="font-weight:600;">'+fmtC(x.v)+' gr/m³ · '+(x.c==null?t.na:t.cls[x.c])+'</span></div>').join("");
+  const top=items[0], allZero=items.every(x=>nearZero(x.v));
+  el.style.background='radial-gradient(130% 90% at 85% 0%, rgba(255,255,255,.20), rgba(255,255,255,0) 55%), linear-gradient(135deg,#2E5D6B,#264653)';
+  const others=items.slice(1).map(x=>'<div class="row between" style="font-size:13px;padding:6px 0;border-top:1px solid rgba(255,255,255,.2);"><span>'+t.pollen[x.id]+'</span><span class="num" style="font-weight:600;">'+fmtC(x.v)+' gr/m³</span></div>').join("");
   el.innerHTML=
     '<div style="font-size:12.5px;opacity:.88;margin-bottom:8px;">'+t.heroLabel+'</div>'+
     '<div class="display" style="font-size:17px;font-weight:700;opacity:.95;">'+t.pollen[top.id]+'</div>'+
-    '<div class="row" style="align-items:flex-end;gap:8px;margin-top:2px;"><span class="display num" style="font-size:56px;font-weight:800;line-height:1;">'+fmtC(top.v)+'</span><span style="font-size:14px;font-weight:600;padding-bottom:7px;opacity:.9;">gr/m³</span><span class="display" style="margin-left:auto;font-size:15px;font-weight:700;background:rgba(255,255,255,.22);border-radius:999px;padding:5px 12px;margin-bottom:4px;">'+(top.c==null?t.na:t.cls[top.c])+'</span></div>'+
-    '<div style="font-size:13.5px;opacity:.95;margin:10px 0 8px;line-height:1.35;">'+t.msg[c]+'</div>'+others+
-    '<div style="font-size:10.5px;opacity:.75;margin-top:10px;">'+t.classSrc+' · Copernicus CAMS</div>';
+    '<div class="row" style="align-items:flex-end;gap:8px;margin-top:2px;"><span class="display num" style="font-size:56px;font-weight:800;line-height:1;">'+fmtC(top.v)+'</span><span style="font-size:14px;font-weight:600;padding-bottom:7px;opacity:.9;">'+t.unitLong+'</span></div>'+
+    '<div style="font-size:13.5px;opacity:.95;margin:10px 0 8px;line-height:1.35;">'+(allZero?t.msgZero:t.msgVal)+'</div>'+others+
+    '<div style="font-size:10.5px;opacity:.75;margin-top:10px;">'+t.valSrc+'</div>';
 }
 
 function renderForecast(){
   const t=L(), box=document.getElementById("forecast"); box.innerHTML="";
-  const n=4;
-  for(let i=0;i<n;i++){
-    const d=cams.days[i], c=d?dayClass(d):null, top=d?selItems(d)[0]:null;
+  for(let i=0;i<4;i++){
+    const d=cams.days[i], top=d?selItems(d)[0]:null;
     const cell=document.createElement("button");
-    cell.style.cssText="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;background:#fff;border-radius:16px;padding:11px 4px;cursor:"+(d?"pointer":"default")+";font-family:inherit;"+(i===0?"border:1.5px solid #264653;box-shadow:0 1px 2px rgba(0,0,0,.05);":"border:1.5px solid #B9CBE8;box-shadow:0 4px 14px rgba(56,108,173,.18);");
+    cell.style.cssText="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border-radius:16px;padding:11px 4px;cursor:"+(d?"pointer":"default")+";font-family:inherit;"+(i===0?"border:1.5px solid #264653;box-shadow:0 1px 2px rgba(0,0,0,.05);":"border:1.5px solid #B9CBE8;box-shadow:0 4px 14px rgba(56,108,173,.18);");
     const lbl = d ? dayLabel(i,d.date) : (i===0?t.todayWord:"–");
     cell.innerHTML='<span style="font-size:12px;color:#64726B;font-weight:600;">'+lbl+'</span>'+
-      '<span style="width:28px;height:28px;border-radius:999px;background:'+(c==null?"#E2EAE7":CLS_COLORS[c])+';display:flex;align-items:center;justify-content:center;">'+ICON.flower.replace(/#264653/g,c==null?"#94A39C":"#fff").replace('width="16" height="16"','width="15" height="15"')+'</span>'+
-      '<span style="font-size:10.5px;font-weight:600;color:#3C4842;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+(c==null?(selected.size?t.na:"–"):t.cls[c])+'</span>';
+      '<span style="width:28px;height:28px;border-radius:999px;background:'+(top?"#E8EEF0":"#F1F5F4")+';display:flex;align-items:center;justify-content:center;">'+ICON.flower.replace('width="16" height="16"','width="15" height="15"')+'</span>'+
+      '<span class="num" style="font-size:14px;font-weight:700;color:#2B362F;line-height:1;">'+(top?fmtC(top.v):"–")+'</span>'+
+      '<span style="font-size:9.5px;font-weight:600;color:#94A39C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+(top?t.pollenShort(top.id):"")+'</span>';
     if(d) cell.onclick=()=>openDay(i);
     box.appendChild(cell);
   }
 }
 
-/* ---------- Modali ---------- */
 function openModal(html){
   const root=document.getElementById("modal-root");
   root.innerHTML='<div class="fc-overlay" id="ov"><div class="fc-modal"><button class="x-btn" id="x-btn" aria-label="Chiudi">✕</button>'+html+'</div></div>';
@@ -624,16 +600,17 @@ function openDay(i){
   const t=L(), d=cams.days[i]; if(!d) return;
   const items=selItems(d), b=aqiBand(d.aqiMax);
   const lbl = dataMode==="live" ? (i===0?t.todayWord:i===1?t.tomorrowWord:t.wkFull[parseKey(d.date).getDay()]) : longDate(d.date);
-  const line=(label,color,word)=>'<div class="row between" style="font-size:13px;color:#64726B;margin-top:9px;gap:10px;"><span>'+label+'</span><span style="display:inline-flex;align-items:center;gap:6px;font-weight:600;color:#3C4842;text-align:right;"><span style="width:9px;height:9px;border-radius:999px;background:'+color+';flex-shrink:0;"></span>'+word+'</span></div>';
+  const line=(label,color,word)=>'<div class="row between" style="font-size:13px;color:#64726B;margin-top:9px;gap:10px;"><span>'+label+'</span><span style="display:inline-flex;align-items:center;gap:6px;font-weight:600;color:#3C4842;text-align:right;">'+(color?'<span style="width:9px;height:9px;border-radius:999px;background:'+color+';flex-shrink:0;"></span>':'')+word+'</span></div>';
   openModal(
     '<div class="display" style="font-weight:700;font-size:16px;padding-right:34px;">'+lbl+'</div>'+
     '<div style="font-size:11.5px;color:#94A39C;margin-top:2px;">'+t.fdMean+' · Padova</div>'+
-    (items.length? items.map(x=>line(t.pollen[x.id], x.c==null?"#D5DEDA":CLS_COLORS[x.c], fmtC(x.v)+' gr/m³ · '+(x.c==null?t.na:t.cls[x.c]))).join("") : '<div style="font-size:13px;color:#64726B;margin-top:10px;">'+t.heroNoSelS+'</div>')+
+    (items.length? items.map(x=>line(t.pollen[x.id], null, fmtC(x.v)+' gr/m³')).join("") : '<div style="font-size:13px;color:#64726B;margin-top:10px;">'+t.heroNoSelS+'</div>')+
     '<div style="height:1px;background:#EDF1EF;margin:12px 0 2px;"></div>'+
     line(t.fdAqi, b==null?"#D5DEDA":AQI_COLORS[b], d.aqiMax==null?t.na:(Math.round(d.aqiMax)+' · '+t.aqiBand[b]))+
-    '<div class="src" style="margin-top:12px;">'+t.classSrc+' · Copernicus CAMS (0,1°)</div>'
+    '<div class="src" style="margin-top:12px;">Copernicus CAMS (0,1°) · '+t.aqiSrc+'</div>'
   );
 }
+
 function openDoctor(){
   const t=L();
   openModal(
@@ -648,7 +625,7 @@ function openLinks(){
   const t=L();
   const LINKS=[
     { u:"https://atmosphere.copernicus.eu/european-air-quality-forecast-plots", t:"Copernicus CAMS – European air quality forecast", it:"Fonte dei dati dell'app: previsioni di pollini e inquinanti per l'Europa.", en:"The app's data source: pollen and pollutant forecasts for Europe." },
-    { u:"https://www.isprambiente.gov.it/it/banche-dati/banche-dati-folder/aria/aerobiologia", t:"POLLnet – ISPRA / SNPA", it:"Rete nazionale di monitoraggio aerobiologico e classi di concentrazione pollinica.", en:"National aerobiology network and pollen concentration classes." },
+    { u:"https://www.isprambiente.gov.it/it/banche-dati/banche-dati-folder/aria/aerobiologia", t:"POLLnet – ISPRA / SNPA", it:"Rete nazionale di monitoraggio aerobiologico: bollettini dei pollini misurati.", en:"National aerobiology network: measured pollen bulletins." },
     { u:"https://www.arpa.veneto.it", t:"ARPAV – Veneto", it:"Agenzia ambientale regionale del Veneto: bollettini e dati ambientali.", en:"Veneto regional environmental agency: bulletins and data." },
     { u:"https://www.mask-air.com", t:"MASK-air (ARIA)", it:"Diario digitale per rinite allergica e asma, validato a livello internazionale.", en:"Digital diary for allergic rhinitis and asthma, internationally validated." },
   ];
@@ -663,7 +640,7 @@ function openLinks(){
 function renderAllergies(){
   const t=L(), box=document.getElementById("allergies"), day=cams.days[0];
   const sel=POLLENS.filter(p=>selected.has(p.id));
-  const dotC=id=>{ const c=day?cls(id,day.mean[id]):null; return c==null?"#D5DEDA":CLS_COLORS[c]; };
+  const dotC=id=>POL_COLOR;
   const title='<div class="sec-title">'+ICON.flower+'<span class="t display">'+t.allergiesTitle+'</span></div>';
   if(!allergiesEdit && sel.length){
     const editBtn='<button id="all-edit" class="row" style="gap:5px;background:none;border:1.5px solid #D5DEDA;color:#3C4842;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;">'+ICON.refresh.replace('currentColor','#3C4842')+t.editWord+'</button>';
@@ -681,7 +658,7 @@ function renderAllergies(){
   const db=document.getElementById("all-done"); if(db) db.onclick=()=>{ allergiesEdit=false; renderAllergies(); };
   const rs=document.getElementById("all-reset"); if(rs) rs.onclick=()=>{ selected.clear(); saveState(); onAllergyChange(); };
 }
-function onAllergyChange(){ renderAllergies(); renderHero(); renderForecast(); renderHourly(); renderMap(); renderBreakdown(); }
+function onAllergyChange(){ renderAllergies(); renderHero(); renderForecast(); renderHourly(); renderBreakdown(); }
 
 /* ================= IMMUNOTERAPIA ================= */
 function deadlineToday(){ const p=(immuno.time||"09:00").split(":").map(Number); const d=new Date(); d.setHours(p[0],p[1],0,0); return d; }
@@ -765,16 +742,17 @@ function tick(){
   if(immuno.enabled===true && !imSettingsOpen && !imPendingYes){ const a=document.activeElement; if(!(a&&a.id==="im-time")) renderImmuno(); }
 }
 function checkPollenAlert(){
+  /* Notifica fattuale: concentrazione prevista per domani in aumento rispetto a oggi (nessuna soglia clinica) */
   if(!cams.ok || !unlocked) return;
-  const d=cams.days[1]; if(!d) return;
+  const d0=cams.days[0], d=cams.days[1]; if(!d0||!d) return;
   const key=dataMode+":"+d.date; if(notified.pollen===key) return;
-  const hi=selItems(d).filter(x=>x.c===3); if(!hi.length) return;
+  const up=POLLENS.filter(p=>selected.has(p.id)).filter(p=>{ const a=d0.mean[p.id], b=d.mean[p.id]; return a!=null && b!=null && b>=1 && b>=a*1.2; });
+  if(!up.length) return;
   notified.pollen=key; saveState();
-  const t=L(); const list=hi.map(x=>t.pollen[x.id]+" "+fmtC(x.v)+" gr/m³").join(", ");
-  setTimeout(()=>{ if(!document.getElementById("push").classList.contains("show")) showPush(t.pushPolT, t.pushPolB(list), CLS_COLORS[3], ()=>openDay(1)); }, 1200);
+  const t=L(); const list=up.map(p=>t.pollen[p.id]+" "+fmtC(d0.mean[p.id])+" → "+fmtC(d.mean[p.id])+" gr/m³").join(", ");
+  setTimeout(()=>{ if(!document.getElementById("push").classList.contains("show")) showPush(t.pushPolT, t.pushPolB(list), POL_COLOR, ()=>openDay(1)); }, 1200);
 }
 
-/* ================= DIARIO (4 domande) ================= */
 function optBtn(attr, on, label, extra){ return '<button class="opt dq" '+attr+' style="'+(extra||"flex:1;padding:10px 4px;")+(on?'background:#264653;border:1.5px solid #264653;color:#fff;':'background:#fff;border:1.5px solid #D5DEDA;color:#3C4842;')+'">'+label+'</button>'; }
 function curTss(){ const s=dq.sym; return (s.n||0)+(s.e||0)+(s.l||0); }
 function renderCheckin(){
@@ -871,7 +849,7 @@ function renderCalendar(){
     else {
       const rows=[];
       if(e){ rows.push([t.sumSym, e.tss+"/9 ("+t.symArea.n+" "+e.sym.n+" · "+t.symArea.e+" "+e.sym.e+" · "+t.symArea.l+" "+e.sym.l+")"]); rows.push([t.sumMeds, e.meds.map(x=>t.meds[x]).join(", ")]); rows.push([t.sumLimit, t.limit[e.limit]]); rows.push([t.sumAvoid, t.avoid[e.avoid]]);
-        rows.push([t.sumPollen, e.cams? POLLENS.filter(p=>e.cams.pollen[p.id]!=null && e.cams.pollen[p.id]>=THR[p.fam][0]).map(p=>t.pollen[p.id]+" "+fmtC(e.cams.pollen[p.id])).join(", ")||(lang==="it"?"trascurabile":"negligible") : t.na]); }
+        rows.push([t.sumPollen, e.cams? POLLENS.filter(p=>selected.has(p.id)).map(p=>t.pollen[p.id]+" "+fmtC(e.cams.pollen[p.id])).join(", ")||t.na : t.na]); }
       if(immuno.enabled) rows.push([t.sumImmuno, im? (t.yes+" · "+im.t) : t.no]);
       detail='<div class="display" style="font-weight:700;font-size:13px;margin-bottom:6px;">'+longDate(calSel)+((e&&e.demo)?' <span style="font-family:Inter;font-size:10px;font-weight:600;color:#8A5A12;background:#FBF3DF;border-radius:6px;padding:2px 6px;">'+t.demoTag+'</span>':'')+'</div>'+
         rows.map(r=>'<div class="row between" style="font-size:12px;color:#64726B;margin-top:4px;gap:10px;"><span>'+r[0]+'</span><span style="color:#2B362F;font-weight:600;text-align:right;">'+r[1]+'</span></div>').join("");
@@ -939,48 +917,18 @@ function startTicker(){ clearInterval(tipTimer); if(tipCount<=1) return; tipTime
 function renderBreakdown(){
   const t=L(), el=document.getElementById("breakdown"), d=cams.days[0];
   if(!cams.ok||!d){ el.innerHTML='<div style="font-size:13px;color:#64726B;">'+(cams.loading?t.liveLoading:t.heroNoDataS)+'</div>'; return; }
-  el.innerHTML=POLLENS.map(p=>{ const v=d.mean[p.id], c=cls(p.id,v), w=v==null?0:Math.min(100,v/THR[p.fam][2]*100), on=selected.has(p.id);
-    return '<div style="margin-bottom:12px;opacity:'+(on?1:.6)+';"><div class="row between" style="font-size:13px;margin-bottom:5px;"><span style="font-weight:'+(on?700:500)+';color:#2B362F;">'+t.pollen[p.id]+'</span><span class="num" style="color:#64726B;">'+fmtC(v)+' gr/m³ · '+(c==null?t.na:t.cls[c])+'</span></div><div style="height:7px;border-radius:999px;background:#EEF1F0;overflow:hidden;"><div style="width:'+w+'%;height:100%;background:'+(c==null?"#D5DEDA":CLS_COLORS[c])+';border-radius:999px;"></div></div></div>';
-  }).join("")+'<div class="src">'+t.bdNote+' '+t.classSrc+'.</div>';
+  const mx=Math.max(1,...POLLENS.map(p=>d.mean[p.id]||0));
+  el.innerHTML=POLLENS.map(p=>{ const v=d.mean[p.id], w=v==null?0:Math.min(100,v/mx*100), on=selected.has(p.id);
+    return '<div style="margin-bottom:12px;opacity:'+(on?1:.6)+';"><div class="row between" style="font-size:13px;margin-bottom:5px;"><span style="font-weight:'+(on?700:500)+';color:#2B362F;">'+t.pollen[p.id]+'</span><span class="num" style="color:#64726B;">'+fmtC(v)+' gr/m³</span></div><div style="height:7px;border-radius:999px;background:#EEF1F0;overflow:hidden;"><div style="width:'+w+'%;height:100%;background:'+POL_COLOR+';border-radius:999px;"></div></div></div>';
+  }).join("")+'<div class="src">'+t.bdNote+'</div>';
 }
+
 function renderAirDetail(){
   const t=L(), el=document.getElementById("airdetail"), c=cams.cur;
   if(!cams.ok||!c){ el.innerHTML='<div style="font-size:13px;color:#64726B;">'+(cams.loading?t.liveLoading:t.heroNoDataS)+'</div>'; return; }
   const b=aqiBand(c.aqi), r=v=>v==null?t.na:Math.round(v);
   const stat=(lab,val)=>'<div style="text-align:center;flex:1;"><div class="num display" style="font-size:22px;font-weight:700;color:#2B362F;">'+val+'</div><div style="font-size:11px;color:#64726B;margin-top:2px;">'+lab+'</div></div>';
   el.innerHTML='<div class="row between" style="margin-bottom:12px;"><span class="row" style="gap:8px;"><span style="width:10px;height:10px;border-radius:999px;background:'+(b==null?"#D5DEDA":AQI_COLORS[b])+';"></span><span style="font-weight:600;font-size:14px;color:#2B362F;">'+(b==null?t.na:t.aqiBand[b])+'</span></span><span style="font-size:12px;color:#64726B;">AQI <b class="num" style="color:#2B362F;">'+r(c.aqi)+'</b></span></div><div class="row" style="gap:8px;">'+stat("PM2.5",r(c.pm25))+stat("PM10",r(c.pm10))+stat("NO₂",r(c.no2))+stat("O₃",r(c.o3))+'</div><div class="src" style="margin-top:10px;">'+t.airUnits+'</div>';
-}
-
-/* ---------- Mappa: solo Padova, cella CAMS ---------- */
-function toggleMap(){ mapOpen=!mapOpen; document.getElementById("map-body").style.display=mapOpen?"block":"none"; document.getElementById("map-toggle").classList.toggle("open",mapOpen); if(mapOpen) renderMap(); }
-function renderTabs(){
-  const t=L(), p=document.getElementById("tab-pollen"), a=document.getElementById("tab-air");
-  const st=on=>"gap:6px;padding:6px 12px;border-radius:999px;border:none;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;background:"+(on?"#264653":"transparent")+";color:"+(on?"#fff":"#64726B")+";";
-  p.style.cssText=st(layer==="pollen"); p.innerHTML=ICON.flower.replace(/#264653/g,layer==="pollen"?"#fff":"#64726B").replace('width="16" height="16"','width="14" height="14"')+t.tabPollen;
-  a.style.cssText=st(layer==="air"); a.innerHTML='<span style="color:'+(layer==="air"?"#fff":"#64726B")+';display:flex;">'+ICON.wind+'</span>'+t.tabAir;
-  p.onclick=()=>{ layer="pollen"; renderTabs(); renderMap(); };
-  a.onclick=()=>{ layer="air"; renderTabs(); renderMap(); };
-}
-function renderMap(){
-  const t=L(), d=cams.days[0];
-  const pc=d?dayClass(d):null, ab=d?aqiBand(d.aqiMax):null;
-  const color = layer==="pollen" ? (pc==null?"#D5DEDA":CLS_COLORS[pc]) : (ab==null?"#D5DEDA":AQI_COLORS[ab]);
-  let grid=''; for(let i=0;i<5;i++) for(let j=0;j<5;j++){ const x=10+i*16, y=12+j*16, c=(i===2&&j===2);
-    grid+='<rect x="'+x+'" y="'+y+'" width="16" height="16" fill="'+(c?color:"#F1F5F4")+'" fill-opacity="'+(c?0.9:1)+'" stroke="#FFFFFF" stroke-width="0.6"/>'; }
-  document.getElementById("map").innerHTML=
-    '<svg viewBox="0 0 100 100" style="width:100%;height:250px;display:block;"><rect x="6" y="6" width="88" height="88" rx="12" fill="#F8FAF9"/>'+grid+
-    '<rect x="42" y="44" width="16" height="16" fill="none" stroke="#122019" stroke-width="0.8"/>'+
-    '<circle cx="50" cy="52" r="1.8" fill="#122019"/><text x="50" y="41" text-anchor="middle" style="font-size:4.4px;font-weight:700;fill:#122019;">Padova</text>'+
-    '<text x="50" y="66" text-anchor="middle" style="font-size:2.8px;fill:#3C4842;">45,41°N · 11,88°E</text>'+
-    '<text x="10" y="98" style="font-size:2.8px;fill:#94A39C;">'+t.cellLabel+'</text></svg>';
-  const sc = layer==="air" ? AQI_COLORS.map((c,i)=>[c,t.aqiBand[i]]) : CLS_COLORS.map((c,i)=>[c,t.cls[i]]);
-  document.getElementById("map-legend").innerHTML='<span style="font-size:11px;font-weight:700;color:#3C4842;margin-right:2px;">'+(layer==="air"?t.tabAir:t.tabPollen)+':</span>'+sc.map(x=>'<span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#64726B;"><span style="width:9px;height:9px;border-radius:999px;background:'+x[0]+';"></span>'+x[1]+'</span>').join("");
-  const top=d?selItems(d)[0]:null;
-  const badge=(c,w)=>'<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#3C4842;text-align:right;"><span style="width:9px;height:9px;border-radius:999px;background:'+c+';flex-shrink:0;"></span>'+w+'</span>';
-  document.getElementById("city-detail").innerHTML='<div style="margin-top:12px;border-top:1px solid #EDF1EF;padding-top:12px;"><div class="display" style="font-weight:700;font-size:14px;margin-bottom:8px;">Padova</div>'+
-    '<div class="row between" style="font-size:13px;color:#64726B;gap:10px;"><span>'+t.cityPollen+'</span>'+badge(pc==null?"#D5DEDA":CLS_COLORS[pc], top&&top.c!=null? (t.cls[pc]+" · "+t.pollen[top.id]+" "+fmtC(top.v)+" gr/m³") : t.na)+'</div>'+
-    '<div class="row between" style="font-size:13px;color:#64726B;margin-top:6px;gap:10px;"><span>'+t.cityAir+'</span>'+badge(ab==null?"#D5DEDA":AQI_COLORS[ab], ab==null?t.na:(t.aqiBand[ab]+" · "+Math.round(d.aqiMax)))+'</div>'+
-    '<div class="src" style="margin-top:8px;">Copernicus CAMS</div></div>';
 }
 
 /* ---------- Lingua e statici ---------- */
@@ -998,7 +946,6 @@ function applyStatic(){
   document.getElementById("diary-label").textContent = t.histBtn;
   document.getElementById("tips-title").textContent = t.tipsTitle;
   document.getElementById("hourly-title").textContent = t.hourlyTitle;
-  document.getElementById("map-label").textContent = t.mapTitle;
   document.getElementById("bd-title").textContent = t.bdTitle;
   document.getElementById("air-title").textContent = t.airTitle;
   document.getElementById("gate-sub").textContent = t.gateSub;
@@ -1008,18 +955,37 @@ function applyStatic(){
 function renderAll(){
   applyStatic(); renderLangToggle(); renderModeBar(); renderLiveStatus();
   renderForecast(); renderHero(); renderAllergies(); renderImmuno(); renderCheckin();
-  renderHourly(); renderTips(); renderBreakdown(); renderAirDetail(); renderTabs(); renderMap();
+  renderHourly(); renderTips(); renderBreakdown(); renderAirDetail();
   if(diaryOpen) renderCalendar();
 }
 function toggleLang(){ lang = (lang==="it")?"en":"it"; saveState(); renderAll(); }
+
+/* ---------- Reset nascosto: 5 tocchi rapidi su "Padova" nell'intestazione ---------- */
+let rsTaps=[];
+document.getElementById("hdr-city").addEventListener("click",()=>{
+  const n=Date.now(); rsTaps=rsTaps.filter(x=>n-x<2500); rsTaps.push(n);
+  if(rsTaps.length>=5){ rsTaps=[]; openReset(); }
+});
+function openReset(){
+  const it=lang==="it";
+  openModal(
+    '<div class="display" style="font-weight:700;font-size:16px;padding-right:34px;">'+(it?"Reset simulazione":"Simulation reset")+'</div>'+
+    '<div style="font-size:12.5px;color:#64726B;margin-top:6px;line-height:1.4;">'+(it?"Cancella pollini scelti, immunoterapia, diario, notifiche e lingua, poi ricarica la pagina. La password resta memorizzata.":"Clears selected pollen, immunotherapy, diary, notifications and language, then reloads. The password stays saved.")+'</div>'+
+    '<button id="rs-demo" class="opt" style="width:100%;margin-top:14px;padding:12px;background:#264653;border:none;color:#fff;">'+(it?"Reset con dati di esempio":"Reset with example data")+'</button>'+
+    '<button id="rs-empty" class="opt" style="width:100%;margin-top:8px;padding:12px;background:#fff;border:1.5px solid #D5DEDA;color:#3C4842;">'+(it?"Reset vuoto (nessuno storico)":"Empty reset (no history)")+'</button>'+
+    '<button id="rs-all" style="width:100%;margin-top:10px;background:none;border:none;color:#C5502F;font-size:12px;font-weight:600;cursor:pointer;">'+(it?"Reset totale (anche password)":"Full reset (password too)")+'</button>'
+  );
+  const wipe=()=>{ try{ ["ca2_state","ca2_log","ca2_imlog"].forEach(k=>localStorage.removeItem(k)); }catch(e){} };
+  document.getElementById("rs-demo").onclick=()=>{ wipe(); location.reload(); };
+  document.getElementById("rs-empty").onclick=()=>{ wipe(); try{ localStorage.setItem("ca2_log","{}"); localStorage.setItem("ca2_imlog","{}"); }catch(e){} location.reload(); };
+  document.getElementById("rs-all").onclick=()=>{ wipe(); try{ localStorage.removeItem("ca_pw_ok"); }catch(e){} location.reload(); };
+}
 
 /* ---------- Avvio ---------- */
 document.getElementById("i-pin").innerHTML=ICON.pin;
 document.getElementById("i-links").innerHTML=ICON.book;
 document.getElementById("i-info").innerHTML=ICON.info;
 document.getElementById("i-clock2").innerHTML=ICON.clock;
-document.getElementById("i-map").innerHTML=ICON.map;
-document.getElementById("i-chev").innerHTML=ICON.chev;
 document.getElementById("i-cal").innerHTML=ICON.cal;
 document.getElementById("i-chev2").innerHTML=ICON.chev;
 document.getElementById("i-flower2").innerHTML=ICON.flower;
@@ -1028,9 +994,6 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeModal(); hi
 const tv=document.getElementById("ticker");
 tv.addEventListener("mouseenter",()=>clearInterval(tipTimer));
 tv.addEventListener("mouseleave",startTicker);
-mapOpen = window.innerWidth>=820;
-document.getElementById("map-body").style.display = mapOpen?"block":"none";
-document.getElementById("map-toggle").classList.toggle("open", mapOpen);
 
 renderAll();
 loadCams();
