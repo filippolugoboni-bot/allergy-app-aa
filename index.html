@@ -184,8 +184,13 @@ const POLLENS = [
   { id:"mugwort", v:"mugwort_pollen", fam:"comp"  },
   { id:"ragweed", v:"ragweed_pollen", fam:"comp"  },
 ];
-/* Nessuna classe di giudizio sul polline: si mostrano solo le concentrazioni CAMS in granuli/m³ */
+/* Livello relativo (non clinico): confronto con la distribuzione CAMS dei giorni di stagione
+   dell'anno di riferimento a Padova. Giorno di stagione = media giornaliera >= SEASON_MIN gr/m³.
+   Primo quartile = bassa, quartili centrali = media, ultimo quartile = alta. */
 const POL_COLOR = "#DCA82F";
+const REF_YEAR = 2025, SEASON_MIN = 1, REF_MIN_DAYS = 10;
+const LVL_COLORS = ["#B8C4BF","#2A9D8F","#E9C46A","#F08A5D"];
+const LVL_DARK   = ["#8E9B95","#1E7A6E","#C99B3A","#C9663A"];
 /* European AQI (EEA): 0-20, 20-40, 40-60, 60-80, 80-100, >100 */
 const AQI_COLORS = ["#4FBFB3","#5BAF8C","#E2C04F","#E07A5F","#A8344A","#6E2A7A"];
 
@@ -200,9 +205,21 @@ const I18N = {
     heroLabel:"Pollini oggi a Padova · media giornaliera prevista",
     heroNoSel:"Scegli i tuoi pollini", heroNoSelS:"Seleziona qui sotto i pollini a cui sei sensibile per vedere le concentrazioni previste da Copernicus.",
     heroNoData:"Dati non disponibili", heroNoDataS:"Non è stato possibile leggere i dati Copernicus CAMS. Nessuna stima viene mostrata al loro posto.",
-    msgVal:"Concentrazione media giornaliera prevista. Il valore è riportato senza giudizi: confrontalo con i tuoi sintomi nel diario.",
+    msgVal:"Concentrazione media giornaliera prevista. Confrontala con i tuoi sintomi nel diario.",
     msgZero:"Concentrazioni prossime allo zero per i pollini selezionati.",
     unitLong:"granuli/m³", valSrc:"Copernicus CAMS · media delle 24 previsioni orarie",
+    lvl:["Sotto 1 gr/m³","Bassa","Media","Alta"], lvlShort:["< 1","Bassa","Media","Alta"],
+    msgLvl:["Concentrazione sotto 1 gr/m³: rispetto al "+REF_YEAR+" a Padova, il polline non è in stagione.","Concentrazione bassa rispetto alla stagione "+REF_YEAR+" a Padova.","Concentrazione nella media della stagione "+REF_YEAR+" a Padova.","Concentrazione alta rispetto alla stagione "+REF_YEAR+" a Padova."],
+    pctText:function(p){ return "Più alta del "+p+"% dei giorni della stagione "+REF_YEAR; },
+    lvlSrc:"Livello rispetto alla stagione "+REF_YEAR+" (quartili CAMS) · non è una scala clinica",
+    howBtn:"Come leggere i livelli",
+    howTitle:"Come leggere i livelli",
+    howIntro:"I livelli non indicano il rischio di avere sintomi. Dicono solo come si colloca la concentrazione prevista rispetto ai giorni della stagione "+REF_YEAR+" a Padova, calcolati con lo stesso modello Copernicus CAMS.",
+    howSteps:["Per ogni polline si prendono i giorni del "+REF_YEAR+" con media giornaliera di almeno 1 gr/m³ (giorni di stagione).","Il 25% dei giorni con meno polline (primo quartile) definisce il livello <b>basso</b>.","Il 50% centrale definisce il livello <b>medio</b>.","Il 25% dei giorni con più polline (ultimo quartile) definisce il livello <b>alto</b>."],
+    howCols:["Polline","Giorni","Q1","Q3"],
+    howNoRef:"Dati di riferimento "+REF_YEAR+" non disponibili: vengono mostrate solo le concentrazioni.",
+    howFew:"giorni insufficienti",
+    refLoading:"Caricamento dati di riferimento "+REF_YEAR+"…",
     pollenShort:function(id){ return I18N.it.pollen[id]; },
     aqiSrc:"fasce dell'indice europeo EEA",
     allergiesTitle:"I miei pollini", allergiesSub:"Copernicus CAMS fornisce previsioni per questi 6 pollini.",
@@ -295,13 +312,14 @@ const I18N = {
     /* Dettaglio */
     bdTitle:"I 6 pollini CAMS · oggi",
     bdNote:"Media giornaliera prevista, granuli/m³. La barra più lunga corrisponde al polline più abbondante di oggi.",
+    bdNoteLvl:"Media giornaliera prevista, granuli/m³. La barra indica il percentile (P) rispetto ai giorni di stagione "+REF_YEAR+" a Padova.",
     airTitle:"Qualità dell'aria",
     airUnits:"Valori dell'ora attuale in µg/m³ · indice europeo (EEA) · fonte Copernicus CAMS.",
     cellLabel:"Cella CAMS 0,1° (~11 km)",
     cityPollen:"Polline più abbondante", cityAir:"Qualità dell'aria (max)",
     /* Link */
     linksTitle:"Link utili", linksSub:"Fonti dei dati e risorse affidabili su pollini e allergie.",
-    footer:"Fonte dati ambientali: Copernicus Atmosphere Monitoring Service (CAMS), European air quality ensemble, risoluzione 0,1° (~11 km), tramite Open-Meteo API. I pollini sono mostrati come concentrazioni, senza classi di giudizio; per l'aria si usano le fasce dell'indice europeo EEA. Mockup a scopo dimostrativo per tesi: non è un dispositivo medico.",
+    footer:"Fonte dati ambientali: Copernicus Atmosphere Monitoring Service (CAMS), European air quality ensemble, risoluzione 0,1° (~11 km), tramite Open-Meteo API. I livelli dei pollini (bassa, media, alta) sono relativi: confrontano la previsione con i quartili dei giorni di stagione "+REF_YEAR+" a Padova calcolati con gli stessi dati CAMS, e non sono una scala clinica; per l'aria si usano le fasce dell'indice europeo EEA. Mockup a scopo dimostrativo per tesi: non è un dispositivo medico.",
     gateSub:"Inserisci la password per continuare.", gateEnter:"Entra", gateErr:"Password errata.",
     na:"n/d"
   },
@@ -314,9 +332,21 @@ const I18N = {
     heroLabel:"Pollen today in Padova · forecast daily mean",
     heroNoSel:"Choose your pollen types", heroNoSelS:"Select below the pollen types you are sensitive to and see the Copernicus forecast concentrations.",
     heroNoData:"Data unavailable", heroNoDataS:"Copernicus CAMS data could not be read. No estimates are shown instead.",
-    msgVal:"Forecast daily mean concentration. The value is shown without any judgement: compare it with your symptoms in the diary.",
+    msgVal:"Forecast daily mean concentration. Compare it with your symptoms in the diary.",
     msgZero:"Concentrations close to zero for the selected pollen.",
     unitLong:"grains/m³", valSrc:"Copernicus CAMS · mean of the 24 hourly forecasts",
+    lvl:["Below 1 gr/m³","Low","Medium","High"], lvlShort:["< 1","Low","Medium","High"],
+    msgLvl:["Concentration below 1 gr/m³: compared with "+REF_YEAR+" in Padova, this pollen is out of season.","Low concentration compared with the "+REF_YEAR+" season in Padova.","Concentration in the middle of the "+REF_YEAR+" season in Padova.","High concentration compared with the "+REF_YEAR+" season in Padova."],
+    pctText:function(p){ return "Higher than "+p+"% of the days of the "+REF_YEAR+" season"; },
+    lvlSrc:"Level compared with the "+REF_YEAR+" season (CAMS quartiles) · not a clinical scale",
+    howBtn:"How to read the levels",
+    howTitle:"How to read the levels",
+    howIntro:"Levels do not indicate the risk of symptoms. They only show where the forecast concentration sits compared with the days of the "+REF_YEAR+" season in Padova, computed with the same Copernicus CAMS model.",
+    howSteps:["For each pollen type, the "+REF_YEAR+" days with a daily mean of at least 1 gr/m³ are taken (season days).","The 25% of days with the least pollen (first quartile) defines the <b>low</b> level.","The middle 50% defines the <b>medium</b> level.","The 25% of days with the most pollen (last quartile) defines the <b>high</b> level."],
+    howCols:["Pollen","Days","Q1","Q3"],
+    howNoRef:REF_YEAR+" reference data unavailable: only concentrations are shown.",
+    howFew:"not enough days",
+    refLoading:"Loading "+REF_YEAR+" reference data…",
     pollenShort:function(id){ return I18N.en.pollen[id]; },
     aqiSrc:"EEA European index bands",
     allergiesTitle:"My pollen", allergiesSub:"Copernicus CAMS forecasts these 6 pollen types.",
@@ -402,12 +432,13 @@ const I18N = {
     tipsDisc:"General allergen exposure-reduction measures (ARIA). Not medical advice.",
     bdTitle:"The 6 CAMS pollen types · today",
     bdNote:"Forecast daily mean, grains/m³. The longest bar is today's most abundant pollen.",
+    bdNoteLvl:"Forecast daily mean, grains/m³. The bar shows the percentile (P) compared with the "+REF_YEAR+" season days in Padova.",
     airTitle:"Air quality",
     airUnits:"Current-hour values in µg/m³ · European index (EEA) · source Copernicus CAMS.",
     cellLabel:"CAMS cell 0.1° (~11 km)",
     cityPollen:"Most abundant pollen", cityAir:"Air quality (max)",
     linksTitle:"Useful links", linksSub:"Data sources and trusted resources on pollen and allergies.",
-    footer:"Environmental data source: Copernicus Atmosphere Monitoring Service (CAMS), European air quality ensemble, 0.1° resolution (~11 km), via Open-Meteo API. Pollen is shown as concentrations, without judgement classes; air quality uses the EEA European index bands. Thesis demo mockup: not a medical device.",
+    footer:"Environmental data source: Copernicus Atmosphere Monitoring Service (CAMS), European air quality ensemble, 0.1° resolution (~11 km), via Open-Meteo API. Pollen levels (low, medium, high) are relative: they compare the forecast with the quartiles of the "+REF_YEAR+" season days in Padova from the same CAMS data, and are not a clinical scale; air quality uses the EEA European index bands. Thesis demo mockup: not a medical device.",
     gateSub:"Enter the password to continue.", gateEnter:"Enter", gateErr:"Wrong password.",
     na:"n/a"
   }
@@ -532,15 +563,53 @@ function parseCams(H){
   cams.cur = r0 ? { aqi:aqiArr[r0.i], pm25:(H.pm2_5||[])[r0.i], pm10:(H.pm10||[])[r0.i], no2:(H.nitrogen_dioxide||[])[r0.i], o3:(H.ozone||[])[r0.i] } : null;
 }
 
+/* ================= RIFERIMENTO STAGIONALE (quartili) ================= */
+const ref = { ok:false, loading:true, err:false, stats:{} };
+function buildRef(H){
+  const byDate={};
+  H.time.forEach((t,i)=>{ (byDate[t.slice(0,10)]=byDate[t.slice(0,10)]||[]).push(i); });
+  const stats={};
+  POLLENS.forEach(p=>{
+    const arr=H[p.v]||[], days=[];
+    Object.keys(byDate).forEach(d=>{ const v=byDate[d].map(i=>arr[i]).filter(x=>x!=null); if(v.length>=12) days.push(v.reduce((a,b)=>a+b,0)/v.length); });
+    const season=days.filter(x=>x>=SEASON_MIN).sort((a,b)=>a-b).map(x=>Math.round(x*10)/10);
+    stats[p.id]={ n:season.length, sorted:season, q1:quantile(season,.25), q3:quantile(season,.75) };
+  });
+  return stats;
+}
+function quantile(a,q){ if(!a.length) return null; const pos=(a.length-1)*q, b=Math.floor(pos), r=pos-b; return a[b+1]!==undefined ? a[b]+r*(a[b+1]-a[b]) : a[b]; }
+async function loadRef(){
+  const key='ca2_ref_'+REF_YEAR+'_v1', cached=lsGet(key,null);
+  if(cached && cached.stats){ ref.stats=cached.stats; ref.ok=true; ref.loading=false; return; }
+  const url="https://air-quality-api.open-meteo.com/v1/air-quality?latitude="+PADOVA.lat+"&longitude="+PADOVA.lon+"&hourly="+POLLENS.map(p=>p.v).join(",")+"&domains=cams_europe&timezone=Europe%2FRome&start_date="+REF_YEAR+"-01-01&end_date="+REF_YEAR+"-12-31";
+  try{
+    const r=await fetch(url); if(!r.ok) throw 0; const j=await r.json(); if(!j.hourly||!j.hourly.time) throw 0;
+    ref.stats=buildRef(j.hourly); ref.ok=Object.values(ref.stats).some(x=>x.n>=REF_MIN_DAYS); ref.err=!ref.ok;
+    if(ref.ok) lsSet(key,{ stats:ref.stats });
+  }catch(e){ ref.ok=false; ref.err=true; }
+  ref.loading=false;
+}
+/* Livello relativo: c = 0 (sotto 1 gr/m³), 1 bassa, 2 media, 3 alta; pct = % giorni di stagione con valore <= v */
+function lvl(id,v){
+  if(v==null||isNaN(v)||!ref.ok) return null;
+  const st=ref.stats[id]; if(!st||st.n<REF_MIN_DAYS) return null;
+  if(v<SEASON_MIN) return { c:0, pct:0 };
+  let k=0; while(k<st.sorted.length && st.sorted[k]<=v) k++;
+  const pct=Math.round(k/st.n*100);
+  return { c: v<=st.q1?1 : v<=st.q3?2 : 3, pct };
+}
+function lvlColor(L0){ return L0? LVL_COLORS[L0.c] : "#D5DEDA"; }
+
 /* ---------- Classi ---------- */
 function pol(id){ return POLLENS.find(p=>p.id===id); }
 function aqiBand(a){ if(a==null) return null; return a<20?0 : a<40?1 : a<60?2 : a<80?3 : a<100?4 : 5; }
 function fmtC(v){ if(v==null||isNaN(v)) return L().na; return v<10 ? (Math.round(v*10)/10).toString().replace(".",lang==="it"?",":".") : String(Math.round(v)); }
 function selItems(day){
   if(!day) return [];
-  return POLLENS.filter(p=>selected.has(p.id)).map(p=>({ id:p.id, v:day.mean[p.id] }))
-    .sort((a,b)=> (b.v??-1)-(a.v??-1));
+  return POLLENS.filter(p=>selected.has(p.id)).map(p=>{ const v=day.mean[p.id]; return { id:p.id, v, L:lvl(p.id,v) }; })
+    .sort((a,b)=> ((b.L?b.L.c:-1)-(a.L?a.L.c:-1)) || ((b.L?b.L.pct:-1)-(a.L?a.L.pct:-1)) || ((b.v??-1)-(a.v??-1)));
 }
+
 function nearZero(v){ return v==null || v<0.1; }
 function dayLabel(i,key){ const t=L(), d=parseKey(key); if(dataMode==="demo") return d.getDate()+"/"+(d.getMonth()+1); return i===0 ? t.todayWord : t.wkShort[d.getDay()]; }
 
@@ -569,28 +638,37 @@ function renderHero(){
   if(!selected.size){ el.style.background=grey; el.innerHTML='<div class="display" style="font-size:20px;font-weight:700;margin-bottom:6px;">'+t.heroNoSel+'</div><div style="font-size:14px;opacity:.9;">'+t.heroNoSelS+'</div>'; return; }
   if(cams.loading){ el.style.background=grey; el.innerHTML='<div style="font-size:13px;opacity:.85;">'+t.heroLabel+'</div><div class="display" style="font-size:20px;font-weight:700;margin-top:10px;">'+t.liveLoading+'</div>'; return; }
   if(!cams.ok||!day){ el.style.background=grey; el.innerHTML='<div class="display" style="font-size:20px;font-weight:700;margin-bottom:6px;">'+t.heroNoData+'</div><div style="font-size:14px;opacity:.9;">'+t.heroNoDataS+'</div>'; return; }
-  const top=items[0], allZero=items.every(x=>nearZero(x.v));
-  el.style.background='radial-gradient(130% 90% at 85% 0%, rgba(255,255,255,.20), rgba(255,255,255,0) 55%), linear-gradient(135deg,#2E5D6B,#264653)';
-  const others=items.slice(1).map(x=>'<div class="row between" style="font-size:13px;padding:6px 0;border-top:1px solid rgba(255,255,255,.2);"><span>'+t.pollen[x.id]+'</span><span class="num" style="font-weight:600;">'+fmtC(x.v)+' gr/m³</span></div>').join("");
+  const top=items[0], allZero=items.every(x=>nearZero(x.v)), T=top.L;
+  el.style.background = T
+    ? 'radial-gradient(130% 90% at 85% 0%, rgba(255,255,255,.20), rgba(255,255,255,0) 55%), linear-gradient(135deg,'+LVL_COLORS[T.c]+','+LVL_DARK[T.c]+')'
+    : 'radial-gradient(130% 90% at 85% 0%, rgba(255,255,255,.20), rgba(255,255,255,0) 55%), linear-gradient(135deg,#2E5D6B,#264653)';
+  const dot=c=>'<span style="display:inline-block;width:9px;height:9px;border-radius:999px;background:'+c+';border:1.5px solid rgba(255,255,255,.85);margin-right:7px;vertical-align:middle;"></span>';
+  const others=items.slice(1).map(x=>'<div class="row between" style="font-size:13px;padding:6px 0;border-top:1px solid rgba(255,255,255,.22);"><span>'+(x.L?dot(LVL_COLORS[x.L.c]):'')+t.pollen[x.id]+'</span><span class="num" style="font-weight:600;">'+fmtC(x.v)+' gr/m³'+(x.L?' · '+t.lvlShort[x.L.c]:'')+'</span></div>').join("");
+  const msg = T ? t.msgLvl[T.c] : (allZero?t.msgZero:t.msgVal);
+  const pct = (T && T.c>0) ? '<div style="font-size:12.5px;opacity:.92;margin-top:-2px;margin-bottom:8px;">'+t.pctText(T.pct)+'</div>' : '';
   el.innerHTML=
     '<div style="font-size:12.5px;opacity:.88;margin-bottom:8px;">'+t.heroLabel+'</div>'+
     '<div class="display" style="font-size:17px;font-weight:700;opacity:.95;">'+t.pollen[top.id]+'</div>'+
-    '<div class="row" style="align-items:flex-end;gap:8px;margin-top:2px;"><span class="display num" style="font-size:56px;font-weight:800;line-height:1;">'+fmtC(top.v)+'</span><span style="font-size:14px;font-weight:600;padding-bottom:7px;opacity:.9;">'+t.unitLong+'</span></div>'+
-    '<div style="font-size:13.5px;opacity:.95;margin:10px 0 8px;line-height:1.35;">'+(allZero?t.msgZero:t.msgVal)+'</div>'+others+
-    '<div style="font-size:10.5px;opacity:.75;margin-top:10px;">'+t.valSrc+'</div>';
+    '<div class="row" style="align-items:flex-end;gap:8px;margin-top:2px;"><span class="display num" style="font-size:56px;font-weight:800;line-height:1;">'+fmtC(top.v)+'</span><span style="font-size:14px;font-weight:600;padding-bottom:7px;opacity:.9;">'+t.unitLong+'</span>'+
+      (T?'<span class="display" style="margin-left:auto;font-size:15px;font-weight:700;background:rgba(255,255,255,.24);border-radius:999px;padding:5px 12px;margin-bottom:4px;white-space:nowrap;">'+t.lvlShort[T.c]+'</span>':'')+'</div>'+
+    '<div style="font-size:13.5px;opacity:.95;margin:10px 0 8px;line-height:1.35;">'+msg+'</div>'+pct+others+
+    '<div class="row between" style="margin-top:10px;gap:10px;align-items:flex-end;"><span style="font-size:10.5px;opacity:.78;line-height:1.35;">'+t.valSrc+(ref.ok?'<br>'+t.lvlSrc:(ref.loading?'<br>'+t.refLoading:''))+'</span>'+
+    '<button id="how-btn" aria-label="'+t.howBtn+'" style="flex-shrink:0;width:26px;height:26px;border-radius:999px;border:1.5px solid rgba(255,255,255,.7);background:rgba(255,255,255,.15);color:#fff;font-weight:800;font-size:13px;cursor:pointer;">?</button></div>';
+  document.getElementById("how-btn").onclick=openLevels;
 }
 
 function renderForecast(){
   const t=L(), box=document.getElementById("forecast"); box.innerHTML="";
   for(let i=0;i<4;i++){
-    const d=cams.days[i], top=d?selItems(d)[0]:null;
+    const d=cams.days[i], top=d?selItems(d)[0]:null, T=top?top.L:null;
     const cell=document.createElement("button");
     cell.style.cssText="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border-radius:16px;padding:11px 4px;cursor:"+(d?"pointer":"default")+";font-family:inherit;"+(i===0?"border:1.5px solid #264653;box-shadow:0 1px 2px rgba(0,0,0,.05);":"border:1.5px solid #B9CBE8;box-shadow:0 4px 14px rgba(56,108,173,.18);");
     const lbl = d ? dayLabel(i,d.date) : (i===0?t.todayWord:"–");
+    const circ = T ? LVL_COLORS[T.c] : (top?"#E8EEF0":"#F1F5F4");
     cell.innerHTML='<span style="font-size:12px;color:#64726B;font-weight:600;">'+lbl+'</span>'+
-      '<span style="width:28px;height:28px;border-radius:999px;background:'+(top?"#E8EEF0":"#F1F5F4")+';display:flex;align-items:center;justify-content:center;">'+ICON.flower.replace('width="16" height="16"','width="15" height="15"')+'</span>'+
+      '<span style="width:28px;height:28px;border-radius:999px;background:'+circ+';display:flex;align-items:center;justify-content:center;">'+ICON.flower.replace(/#264653/g,T?"#fff":"#264653").replace('width="16" height="16"','width="15" height="15"')+'</span>'+
       '<span class="num" style="font-size:14px;font-weight:700;color:#2B362F;line-height:1;">'+(top?fmtC(top.v):"–")+'</span>'+
-      '<span style="font-size:9.5px;font-weight:600;color:#94A39C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+(top?t.pollenShort(top.id):"")+'</span>';
+      '<span style="font-size:9.5px;font-weight:700;color:'+(T?LVL_DARK[T.c]:"#94A39C")+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+(T?t.lvlShort[T.c]:(top?t.pollenShort(top.id):""))+'</span>';
     if(d) cell.onclick=()=>openDay(i);
     box.appendChild(cell);
   }
@@ -612,13 +690,28 @@ function openDay(i){
   openModal(
     '<div class="display" style="font-weight:700;font-size:16px;padding-right:34px;">'+lbl+'</div>'+
     '<div style="font-size:11.5px;color:#94A39C;margin-top:2px;">'+t.fdMean+' · Padova</div>'+
-    (items.length? items.map(x=>line(t.pollen[x.id], null, fmtC(x.v)+' gr/m³')).join("") : '<div style="font-size:13px;color:#64726B;margin-top:10px;">'+t.heroNoSelS+'</div>')+
+    (items.length? items.map(x=>line(t.pollen[x.id], x.L?LVL_COLORS[x.L.c]:null, fmtC(x.v)+' gr/m³'+(x.L?' · '+t.lvlShort[x.L.c]+(x.L.c>0?' (P'+x.L.pct+')':''):''))).join("") : '<div style="font-size:13px;color:#64726B;margin-top:10px;">'+t.heroNoSelS+'</div>')+
     '<div style="height:1px;background:#EDF1EF;margin:12px 0 2px;"></div>'+
     line(t.fdAqi, b==null?"#D5DEDA":AQI_COLORS[b], d.aqiMax==null?t.na:(Math.round(d.aqiMax)+' · '+t.aqiBand[b]))+
-    '<div class="src" style="margin-top:12px;">Copernicus CAMS (0,1°) · '+t.aqiSrc+'</div>'
+    '<div class="src" style="margin-top:12px;">Copernicus CAMS (0,1°) · '+(ref.ok?t.lvlSrc+' · ':'')+t.aqiSrc+'</div>'
   );
 }
 
+function openLevels(){
+  const t=L();
+  const rows=POLLENS.map(p=>{ const st=ref.stats[p.id]; const ok=st&&st.n>=REF_MIN_DAYS;
+    return '<tr style="border-top:1px solid #EDF1EF;"><td style="padding:6px 4px;font-weight:'+(selected.has(p.id)?700:500)+';">'+t.pollen[p.id]+'</td><td style="padding:6px 4px;text-align:right;">'+(st?st.n:"–")+'</td>'+
+      (ok?'<td style="padding:6px 4px;text-align:right;">'+fmtC(st.q1)+'</td><td style="padding:6px 4px;text-align:right;">'+fmtC(st.q3)+'</td>':'<td colspan="2" style="padding:6px 4px;text-align:right;color:#94A39C;">'+t.howFew+'</td>')+'</tr>'; }).join("");
+  const scale='<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px;">'+[0,1,2,3].map(c=>'<span class="row" style="gap:5px;font-size:11.5px;color:#3C4842;"><span style="width:10px;height:10px;border-radius:999px;background:'+LVL_COLORS[c]+';"></span>'+t.lvl[c]+'</span>').join("")+'</div>';
+  openModal(
+    '<div class="display" style="font-weight:700;font-size:16px;padding-right:34px;">'+t.howTitle+'</div>'+
+    '<div style="font-size:13px;color:#3C4842;line-height:1.45;margin-top:10px;">'+t.howIntro+'</div>'+
+    '<ol style="margin:8px 0 0 18px;font-size:12.5px;color:#2B362F;line-height:1.5;">'+t.howSteps.map(x=>'<li>'+x+'</li>').join("")+'</ol>'+scale+
+    (ref.ok ? '<table class="num" style="width:100%;border-collapse:collapse;font-size:12px;color:#2B362F;margin-top:12px;"><tr style="color:#64726B;font-size:11px;"><th style="text-align:left;padding:4px;">'+t.howCols[0]+'</th><th style="text-align:right;padding:4px;">'+t.howCols[1]+'</th><th style="text-align:right;padding:4px;">'+t.howCols[2]+'</th><th style="text-align:right;padding:4px;">'+t.howCols[3]+'</th></tr>'+rows+'</table>'+
+      '<div class="src" style="margin-top:6px;">gr/m³ · Copernicus CAMS, Padova, '+REF_YEAR+'</div>'
+      : '<div style="font-size:12px;color:#C5502F;margin-top:12px;">'+(ref.loading?t.refLoading:t.howNoRef)+'</div>')
+  );
+}
 function openDoctor(){
   const t=L();
   openModal(
@@ -648,7 +741,7 @@ function openLinks(){
 function renderAllergies(){
   const t=L(), box=document.getElementById("allergies"), day=cams.days[0];
   const sel=POLLENS.filter(p=>selected.has(p.id));
-  const dotC=id=>POL_COLOR;
+  const dotC=id=>{ const L0=day?lvl(id,day.mean[id]):null; return L0?LVL_COLORS[L0.c]:"#D5DEDA"; };
   const title='<div class="sec-title">'+ICON.flower+'<span class="t display">'+t.allergiesTitle+'</span></div>';
   if(!allergiesEdit && sel.length){
     const editBtn='<button id="all-edit" class="row" style="gap:5px;background:none;border:1.5px solid #D5DEDA;color:#3C4842;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;">'+ICON.refresh.replace('currentColor','#3C4842')+t.editWord+'</button>';
@@ -758,11 +851,14 @@ function pollenTrend(){
   return { d0, d, items, up: items.filter(x=>x.dir===1) };
 }
 function pollenPush(tr, onlyUp){
-  const t=L(), list=(onlyUp?tr.up:tr.items).map(x=>t.pollen[x.id]+" "+fmtC(x.a)+" → "+fmtC(x.b)+" gr/m³").join(", ");
+  const t=L(), lv=(id,v)=>{ const L0=lvl(id,v); return L0? t.lvlShort[L0.c].toLowerCase() : null; };
+  const shown=(onlyUp?tr.up:tr.items).filter(x=>onlyUp || !(x.a<SEASON_MIN && x.b<SEASON_MIN));
+  const list=(shown.length?shown:tr.items).map(x=>{ const la=lv(x.id,x.a), lb=lv(x.id,x.b); return t.pollen[x.id]+" "+fmtC(x.a)+" → "+fmtC(x.b)+" gr/m³"+(la&&lb&&la!==lb?" ("+la+" → "+lb+")":(lb?" ("+lb+")":"")); }).join(", ");
   const dir = tr.up.length ? 1 : tr.items.every(x=>x.dir===-1) ? -1 : 0;
   const when = dataMode==="demo" ? (dayLabel(0,tr.d0.date)+" → "+dayLabel(1,tr.d.date)) : t.todayTomorrow;
   const zero = tr.items.every(x=>nearZero(x.a)&&nearZero(x.b));
-  showPush(zero? t.pushPolZeroT : t.pushPolT[dir+1], t.pushPolB(list, when), POL_COLOR, ()=>openDay(1));
+  const Lb=tr.items.map(x=>lvl(x.id,x.b)).filter(Boolean).sort((a,b)=>b.c-a.c)[0];
+  showPush(zero? t.pushPolZeroT : t.pushPolT[dir+1], t.pushPolB(list, when), Lb?LVL_COLORS[Lb.c]:POL_COLOR, ()=>openDay(1));
 }
 function checkPollenAlert(){
   if(!unlocked) return;
@@ -885,11 +981,13 @@ function renderCalendar(){
   const dc=document.getElementById("demo-clear"); if(dc) dc.onclick=()=>{ Object.keys(diary).forEach(k=>{ if(diary[k].demo) delete diary[k]; }); Object.keys(imLog).forEach(k=>{ if(imLog[k].demo) delete imLog[k]; }); saveLog(); saveIm(); calSel=null; renderCalendar(); renderImmuno(); renderCheckin(); };
 }
 function exportCsv(){
-  const head=["data","esempio","naso_0_3","occhi_0_3","respiro_0_3","tss_0_9","farmaci","limitazione_attivita_0_2","riduzione_esposizione","immunoterapia","ora_immunoterapia","data_dati_cams"].concat(POLLENS.map(p=>p.id+"_gr_m3_media")).concat(["aqi_europeo_max"]);
+  const head=["data","esempio","naso_0_3","occhi_0_3","respiro_0_3","tss_0_9","farmaci","limitazione_attivita_0_2","riduzione_esposizione","immunoterapia","ora_immunoterapia","data_dati_cams"].concat(POLLENS.map(p=>p.id+"_gr_m3_media")).concat(POLLENS.map(p=>p.id+"_percentile_"+REF_YEAR)).concat(["aqi_europeo_max"]);
   const keys=[...new Set(Object.keys(diary).concat(Object.keys(imLog)))].sort();
   const rows=keys.map(k=>{ const e=diary[k]||{}, im=imLog[k], c=e.cams;
     return [k, (e.demo||(im&&im.demo))?1:0, e.sym?e.sym.n:"", e.sym?e.sym.e:"", e.sym?e.sym.l:"", e.tss??"", e.meds?e.meds.join("|"):"", e.limit??"", e.avoid??"", im?1:(immuno.enabled?0:""), im?im.t:"", c?c.date:""]
-      .concat(POLLENS.map(p=>c&&c.pollen[p.id]!=null?c.pollen[p.id]:"")).concat([c&&c.aqiMax!=null?c.aqiMax:""]).join(";"); });
+      .concat(POLLENS.map(p=>c&&c.pollen[p.id]!=null?c.pollen[p.id]:""))
+      .concat(POLLENS.map(p=>{ const L0=c?lvl(p.id,c.pollen[p.id]):null; return L0?L0.pct:""; }))
+      .concat([c&&c.aqiMax!=null?c.aqiMax:""]).join(";"); });
   const blob=new Blob(["\ufeff"+head.join(";")+"\n"+rows.join("\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="diario_allergie_"+TODAY+".csv"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
 }
@@ -938,9 +1036,10 @@ function renderBreakdown(){
   const t=L(), el=document.getElementById("breakdown"), d=cams.days[0];
   if(!cams.ok||!d){ el.innerHTML='<div style="font-size:13px;color:#64726B;">'+(cams.loading?t.liveLoading:t.heroNoDataS)+'</div>'; return; }
   const mx=Math.max(1,...POLLENS.map(p=>d.mean[p.id]||0));
-  el.innerHTML=POLLENS.map(p=>{ const v=d.mean[p.id], w=v==null?0:Math.min(100,v/mx*100), on=selected.has(p.id);
-    return '<div style="margin-bottom:12px;opacity:'+(on?1:.6)+';"><div class="row between" style="font-size:13px;margin-bottom:5px;"><span style="font-weight:'+(on?700:500)+';color:#2B362F;">'+t.pollen[p.id]+'</span><span class="num" style="color:#64726B;">'+fmtC(v)+' gr/m³</span></div><div style="height:7px;border-radius:999px;background:#EEF1F0;overflow:hidden;"><div style="width:'+w+'%;height:100%;background:'+POL_COLOR+';border-radius:999px;"></div></div></div>';
-  }).join("")+'<div class="src">'+t.bdNote+'</div>';
+  el.innerHTML=POLLENS.map(p=>{ const v=d.mean[p.id], L0=lvl(p.id,v), on=selected.has(p.id);
+    const w = L0 ? (L0.c===0?2:Math.max(4,L0.pct)) : (v==null?0:Math.min(100,v/mx*100));
+    return '<div style="margin-bottom:12px;opacity:'+(on?1:.6)+';"><div class="row between" style="font-size:13px;margin-bottom:5px;"><span style="font-weight:'+(on?700:500)+';color:#2B362F;">'+t.pollen[p.id]+'</span><span class="num" style="color:#64726B;">'+fmtC(v)+' gr/m³'+(L0?' · '+t.lvlShort[L0.c]+(L0.c>0?' (P'+L0.pct+')':''):'')+'</span></div><div style="height:7px;border-radius:999px;background:#EEF1F0;overflow:hidden;"><div style="width:'+w+'%;height:100%;background:'+(L0?LVL_COLORS[L0.c]:POL_COLOR)+';border-radius:999px;"></div></div></div>';
+  }).join("")+'<div class="src">'+(ref.ok?t.bdNoteLvl:t.bdNote)+'</div>';
 }
 
 function renderAirDetail(){
@@ -1016,6 +1115,7 @@ tv.addEventListener("mouseenter",()=>clearInterval(tipTimer));
 tv.addEventListener("mouseleave",startTicker);
 
 renderAll();
+loadRef().then(renderAll);
 loadCams();
 setInterval(()=>{ if(dataMode==="live") loadCams(); }, 30*60*1000);
 setInterval(tick, 20*1000);
