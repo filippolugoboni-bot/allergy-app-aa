@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Companion Allergie — Padova</title>
+<title>Allergy App — Padova</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23264653%22/%3E%3Cstop offset=%221%22 stop-color=%22%232A9D8F%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22url(%23g)%22/%3E%3Ctext x=%2232%22 y=%2242%22 text-anchor=%22middle%22 font-family=%22Arial,Helvetica,sans-serif%22 font-weight=%22800%22 font-size=%2228%22 fill=%22white%22 letter-spacing=%22-1%22%3EAA%3C/text%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -64,7 +65,8 @@
   /* Notifica push simulata (visibile anche da smartphone) */
   #push { position:fixed; top:10px; left:50%; transform:translate(-50%,-150%); width:calc(100% - 20px); max-width:400px; z-index:170; background:rgba(248,249,249,.97); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border-radius:22px; box-shadow:0 12px 36px rgba(0,0,0,.24); padding:12px 14px 13px; transition:transform .5s cubic-bezier(.22,.61,.36,1); cursor:pointer; }
   #push.show { transform:translate(-50%,0); }
-  #push .p-app { width:22px; height:22px; border-radius:6px; background:linear-gradient(135deg,#264653,#2A9D8F); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .aa-icon { border-radius:6px; background:linear-gradient(135deg,#264653,#2A9D8F); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-family:'Bricolage Grotesque',system-ui,sans-serif; font-weight:800; letter-spacing:-.04em; line-height:1; }
+  #push .p-app { width:22px; height:22px; font-size:10.5px; }
   #push .p-t { font-weight:700; font-size:14px; color:#122019; margin-top:7px; }
   #push .p-b { font-size:13.5px; color:#2B362F; margin-top:2px; line-height:1.35; }
   .fc-overlay { position:fixed; inset:0; background:rgba(16,26,22,.5); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); display:flex; align-items:center; justify-content:center; padding:20px; z-index:130; animation:fcfade .22s ease; }
@@ -88,7 +90,7 @@
 
 <div id="gate">
   <div class="box">
-    <div class="display" style="font-weight:700;font-size:18px;color:#122019;">Companion Allergie</div>
+    <div class="row" style="gap:10px;"><span class="aa-icon" style="width:34px;height:34px;border-radius:10px;font-size:15px;">AA</span><div class="display" style="font-weight:700;font-size:18px;color:#122019;">Allergy App</div></div>
     <div id="gate-sub" style="font-size:13px;color:#64726B;margin-top:4px;">Inserisci la password per continuare.</div>
     <input id="pw" type="password" placeholder="Password" autocomplete="off" />
     <button class="enter" id="gate-enter" onclick="unlockGate()">Entra</button>
@@ -237,7 +239,7 @@ const I18N = {
     pushPolZeroT:"Domani concentrazioni prossime allo zero",
     pushPolB:function(list,when){ return list+" ("+when+") · previsione Copernicus CAMS per Padova."; },
     todayTomorrow:"oggi → domani", tryPollen:"Prova la notifica pollini",
-    appName:"COMPANION ALLERGIE", nowWord:"ora",
+    appName:"ALLERGY APP", nowWord:"ora",
     /* Medico */
     docStrip:"Quando è utile contattare il medico",
     docTitle:"Quando è utile contattare il medico",
@@ -350,7 +352,7 @@ const I18N = {
     pushPolZeroT:"Tomorrow: concentrations close to zero",
     pushPolB:function(list,when){ return list+" ("+when+") · Copernicus CAMS forecast for Padova."; },
     todayTomorrow:"today → tomorrow", tryPollen:"Try the pollen notification",
-    appName:"ALLERGY COMPANION", nowWord:"now",
+    appName:"ALLERGY APP", nowWord:"now",
     docStrip:"When it's useful to contact your doctor",
     docTitle:"When it's useful to contact your doctor",
     docIntro:"The precautions listed in the package leaflets of sublingual immunotherapy (SLIT) products say to contact your doctor, before continuing, in case of:",
@@ -731,7 +733,7 @@ function syncDiaryImmuno(){ if(diary[TODAY]){ diary[TODAY].immuno = immuno.enabl
 let pushAction=null;
 function showPush(title, body, accent, action){
   const t=L(), el=document.getElementById("push");
-  el.innerHTML='<div class="row between"><span class="row" style="gap:7px;"><span class="p-app">'+ICON.flower.replace(/#264653/g,"#fff").replace('width="16" height="16"','width="13" height="13"')+'</span><span style="font-size:11.5px;font-weight:600;color:#64726B;letter-spacing:.02em;">'+t.appName+'</span></span><span style="font-size:11.5px;color:#94A39C;">'+t.nowWord+'</span></div>'+
+  el.innerHTML='<div class="row between"><span class="row" style="gap:7px;"><span class="p-app aa-icon">AA</span><span style="font-size:11.5px;font-weight:600;color:#64726B;letter-spacing:.02em;">'+t.appName+'</span></span><span style="font-size:11.5px;color:#94A39C;">'+t.nowWord+'</span></div>'+
     '<div class="p-t"><span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:'+accent+';margin-right:6px;vertical-align:middle;"></span>'+title+'</div><div class="p-b">'+body+'</div>';
   pushAction=action||null;
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
