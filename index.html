@@ -208,8 +208,8 @@ const I18N = {
     msgVal:"Concentrazione media giornaliera prevista. Confrontala con i tuoi sintomi nel diario.",
     msgZero:"Concentrazioni prossime allo zero per i pollini selezionati.",
     unitLong:"granuli/m³", valSrc:"Copernicus CAMS · media delle 24 previsioni orarie",
-    lvl:["Sotto 1 gr/m³","Bassa","Media","Alta"], lvlShort:["< 1","Bassa","Media","Alta"],
-    msgLvl:["Concentrazione sotto 1 gr/m³: rispetto al "+REF_YEAR+" a Padova, il polline non è in stagione.","Concentrazione bassa rispetto alla stagione "+REF_YEAR+" a Padova.","Concentrazione nella media della stagione "+REF_YEAR+" a Padova.","Concentrazione alta rispetto alla stagione "+REF_YEAR+" a Padova."],
+    lvl:["Fuori stagione (sotto 1 gr/m³)","Bassa","Media","Alta"], lvlShort:["Fuori stagione","Bassa","Media","Alta"],
+    msgLvl:["Fuori stagione: concentrazione sotto 1 gr/m³, il valore minimo usato per definire i giorni di stagione.","Concentrazione bassa rispetto alla stagione "+REF_YEAR+" a Padova.","Concentrazione nella media della stagione "+REF_YEAR+" a Padova.","Concentrazione alta rispetto alla stagione "+REF_YEAR+" a Padova."],
     pctText:function(p){ return "Più alta del "+p+"% dei giorni della stagione "+REF_YEAR; },
     lvlSrc:"Livello rispetto alla stagione "+REF_YEAR+" (quartili CAMS) · non è una scala clinica",
     howBtn:"Come leggere i livelli",
@@ -335,8 +335,8 @@ const I18N = {
     msgVal:"Forecast daily mean concentration. Compare it with your symptoms in the diary.",
     msgZero:"Concentrations close to zero for the selected pollen.",
     unitLong:"grains/m³", valSrc:"Copernicus CAMS · mean of the 24 hourly forecasts",
-    lvl:["Below 1 gr/m³","Low","Medium","High"], lvlShort:["< 1","Low","Medium","High"],
-    msgLvl:["Concentration below 1 gr/m³: compared with "+REF_YEAR+" in Padova, this pollen is out of season.","Low concentration compared with the "+REF_YEAR+" season in Padova.","Concentration in the middle of the "+REF_YEAR+" season in Padova.","High concentration compared with the "+REF_YEAR+" season in Padova."],
+    lvl:["Off season (below 1 gr/m³)","Low","Medium","High"], lvlShort:["Off season","Low","Medium","High"],
+    msgLvl:["Off season: concentration below 1 gr/m³, the minimum used to define season days.","Low concentration compared with the "+REF_YEAR+" season in Padova.","Concentration in the middle of the "+REF_YEAR+" season in Padova.","High concentration compared with the "+REF_YEAR+" season in Padova."],
     pctText:function(p){ return "Higher than "+p+"% of the days of the "+REF_YEAR+" season"; },
     lvlSrc:"Level compared with the "+REF_YEAR+" season (CAMS quartiles) · not a clinical scale",
     howBtn:"How to read the levels",
@@ -643,14 +643,14 @@ function renderHero(){
     ? 'radial-gradient(130% 90% at 85% 0%, rgba(255,255,255,.20), rgba(255,255,255,0) 55%), linear-gradient(135deg,'+LVL_COLORS[T.c]+','+LVL_DARK[T.c]+')'
     : 'radial-gradient(130% 90% at 85% 0%, rgba(255,255,255,.20), rgba(255,255,255,0) 55%), linear-gradient(135deg,#2E5D6B,#264653)';
   const dot=c=>'<span style="display:inline-block;width:9px;height:9px;border-radius:999px;background:'+c+';border:1.5px solid rgba(255,255,255,.85);margin-right:7px;vertical-align:middle;"></span>';
-  const others=items.slice(1).map(x=>'<div class="row between" style="font-size:13px;padding:6px 0;border-top:1px solid rgba(255,255,255,.22);"><span>'+(x.L?dot(LVL_COLORS[x.L.c]):'')+t.pollen[x.id]+'</span><span class="num" style="font-weight:600;">'+fmtC(x.v)+' gr/m³'+(x.L?' · '+t.lvlShort[x.L.c]:'')+'</span></div>').join("");
+  const others=items.slice(1).map(x=>'<div class="row between" style="font-size:13px;padding:6px 0;border-top:1px solid rgba(255,255,255,.22);"><span>'+(x.L?dot(LVL_COLORS[x.L.c]):'')+t.pollen[x.id]+'</span><span class="num" style="font-weight:600;">'+fmtC(x.v)+' gr/m³'+(x.L&&x.L.c>0?' · '+t.lvlShort[x.L.c]:'')+'</span></div>').join("");
   const msg = T ? t.msgLvl[T.c] : (allZero?t.msgZero:t.msgVal);
   const pct = (T && T.c>0) ? '<div style="font-size:12.5px;opacity:.92;margin-top:-2px;margin-bottom:8px;">'+t.pctText(T.pct)+'</div>' : '';
   el.innerHTML=
     '<div style="font-size:12.5px;opacity:.88;margin-bottom:8px;">'+t.heroLabel+'</div>'+
     '<div class="display" style="font-size:17px;font-weight:700;opacity:.95;">'+t.pollen[top.id]+'</div>'+
     '<div class="row" style="align-items:flex-end;gap:8px;margin-top:2px;"><span class="display num" style="font-size:56px;font-weight:800;line-height:1;">'+fmtC(top.v)+'</span><span style="font-size:14px;font-weight:600;padding-bottom:7px;opacity:.9;">'+t.unitLong+'</span>'+
-      (T?'<span class="display" style="margin-left:auto;font-size:15px;font-weight:700;background:rgba(255,255,255,.24);border-radius:999px;padding:5px 12px;margin-bottom:4px;white-space:nowrap;">'+t.lvlShort[T.c]+'</span>':'')+'</div>'+
+      (T&&T.c>0?'<span class="display" style="margin-left:auto;font-size:15px;font-weight:700;background:rgba(255,255,255,.24);border-radius:999px;padding:5px 12px;margin-bottom:4px;white-space:nowrap;">'+t.lvlShort[T.c]+'</span>':'')+'</div>'+
     '<div style="font-size:13.5px;opacity:.95;margin:10px 0 8px;line-height:1.35;">'+msg+'</div>'+pct+others+
     '<div class="row between" style="margin-top:10px;gap:10px;align-items:flex-end;"><span style="font-size:10.5px;opacity:.78;line-height:1.35;">'+t.valSrc+(ref.ok?'<br>'+t.lvlSrc:(ref.loading?'<br>'+t.refLoading:''))+'</span>'+
     '<button id="how-btn" aria-label="'+t.howBtn+'" style="flex-shrink:0;width:26px;height:26px;border-radius:999px;border:1.5px solid rgba(255,255,255,.7);background:rgba(255,255,255,.15);color:#fff;font-weight:800;font-size:13px;cursor:pointer;">?</button></div>';
@@ -668,7 +668,7 @@ function renderForecast(){
     cell.innerHTML='<span style="font-size:12px;color:#64726B;font-weight:600;">'+lbl+'</span>'+
       '<span style="width:28px;height:28px;border-radius:999px;background:'+circ+';display:flex;align-items:center;justify-content:center;">'+ICON.flower.replace(/#264653/g,T?"#fff":"#264653").replace('width="16" height="16"','width="15" height="15"')+'</span>'+
       '<span class="num" style="font-size:14px;font-weight:700;color:#2B362F;line-height:1;">'+(top?fmtC(top.v):"–")+'</span>'+
-      '<span style="font-size:9.5px;font-weight:700;color:'+(T?LVL_DARK[T.c]:"#94A39C")+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+(T?t.lvlShort[T.c]:(top?t.pollenShort(top.id):""))+'</span>';
+      '<span style="font-size:9.5px;font-weight:700;color:'+(T?LVL_DARK[T.c]:"#94A39C")+';text-align:center;line-height:1.15;max-width:100%;">'+(T&&T.c>0?t.lvlShort[T.c]:(top?t.pollenShort(top.id):""))+'</span>';
     if(d) cell.onclick=()=>openDay(i);
     box.appendChild(cell);
   }
@@ -690,7 +690,7 @@ function openDay(i){
   openModal(
     '<div class="display" style="font-weight:700;font-size:16px;padding-right:34px;">'+lbl+'</div>'+
     '<div style="font-size:11.5px;color:#94A39C;margin-top:2px;">'+t.fdMean+' · Padova</div>'+
-    (items.length? items.map(x=>line(t.pollen[x.id], x.L?LVL_COLORS[x.L.c]:null, fmtC(x.v)+' gr/m³'+(x.L?' · '+t.lvlShort[x.L.c]+(x.L.c>0?' (P'+x.L.pct+')':''):''))).join("") : '<div style="font-size:13px;color:#64726B;margin-top:10px;">'+t.heroNoSelS+'</div>')+
+    (items.length? items.map(x=>line(t.pollen[x.id], x.L?LVL_COLORS[x.L.c]:null, fmtC(x.v)+' gr/m³'+(x.L&&x.L.c>0?' · '+t.lvlShort[x.L.c]+' (P'+x.L.pct+')':''))).join("") : '<div style="font-size:13px;color:#64726B;margin-top:10px;">'+t.heroNoSelS+'</div>')+
     '<div style="height:1px;background:#EDF1EF;margin:12px 0 2px;"></div>'+
     line(t.fdAqi, b==null?"#D5DEDA":AQI_COLORS[b], d.aqiMax==null?t.na:(Math.round(d.aqiMax)+' · '+t.aqiBand[b]))+
     '<div class="src" style="margin-top:12px;">Copernicus CAMS (0,1°) · '+(ref.ok?t.lvlSrc+' · ':'')+t.aqiSrc+'</div>'
@@ -851,7 +851,7 @@ function pollenTrend(){
   return { d0, d, items, up: items.filter(x=>x.dir===1) };
 }
 function pollenPush(tr, onlyUp){
-  const t=L(), lv=(id,v)=>{ const L0=lvl(id,v); return L0? t.lvlShort[L0.c].toLowerCase() : null; };
+  const t=L(), lv=(id,v)=>{ const L0=lvl(id,v); return L0&&L0.c>0? t.lvlShort[L0.c].toLowerCase() : null; };
   const shown=(onlyUp?tr.up:tr.items).filter(x=>onlyUp || !(x.a<SEASON_MIN && x.b<SEASON_MIN));
   const list=(shown.length?shown:tr.items).map(x=>{ const la=lv(x.id,x.a), lb=lv(x.id,x.b); return t.pollen[x.id]+" "+fmtC(x.a)+" → "+fmtC(x.b)+" gr/m³"+(la&&lb&&la!==lb?" ("+la+" → "+lb+")":(lb?" ("+lb+")":"")); }).join(", ");
   const dir = tr.up.length ? 1 : tr.items.every(x=>x.dir===-1) ? -1 : 0;
@@ -1038,7 +1038,7 @@ function renderBreakdown(){
   const mx=Math.max(1,...POLLENS.map(p=>d.mean[p.id]||0));
   el.innerHTML=POLLENS.map(p=>{ const v=d.mean[p.id], L0=lvl(p.id,v), on=selected.has(p.id);
     const w = L0 ? (L0.c===0?2:Math.max(4,L0.pct)) : (v==null?0:Math.min(100,v/mx*100));
-    return '<div style="margin-bottom:12px;opacity:'+(on?1:.6)+';"><div class="row between" style="font-size:13px;margin-bottom:5px;"><span style="font-weight:'+(on?700:500)+';color:#2B362F;">'+t.pollen[p.id]+'</span><span class="num" style="color:#64726B;">'+fmtC(v)+' gr/m³'+(L0?' · '+t.lvlShort[L0.c]+(L0.c>0?' (P'+L0.pct+')':''):'')+'</span></div><div style="height:7px;border-radius:999px;background:#EEF1F0;overflow:hidden;"><div style="width:'+w+'%;height:100%;background:'+(L0?LVL_COLORS[L0.c]:POL_COLOR)+';border-radius:999px;"></div></div></div>';
+    return '<div style="margin-bottom:12px;opacity:'+(on?1:.6)+';"><div class="row between" style="font-size:13px;margin-bottom:5px;"><span style="font-weight:'+(on?700:500)+';color:#2B362F;">'+t.pollen[p.id]+'</span><span class="num" style="color:#64726B;">'+fmtC(v)+' gr/m³'+(L0&&L0.c>0?' · '+t.lvlShort[L0.c]+' (P'+L0.pct+')':'')+'</span></div><div style="height:7px;border-radius:999px;background:#EEF1F0;overflow:hidden;"><div style="width:'+w+'%;height:100%;background:'+(L0?LVL_COLORS[L0.c]:POL_COLOR)+';border-radius:999px;"></div></div></div>';
   }).join("")+'<div class="src">'+(ref.ok?t.bdNoteLvl:t.bdNote)+'</div>';
 }
 
